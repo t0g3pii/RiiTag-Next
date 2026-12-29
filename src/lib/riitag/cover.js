@@ -203,19 +203,37 @@ async function downloadCover(
   return filepath;
 }
 
+// GameTDB "EN" Switch art is the European box. Titles are reported and listed
+// with their American names, so these settings get the American box first.
+const SWITCH_US_ART_REGIONS = Object.freeze(['EN', 'CA', 'MX']);
+
 // Returns all regions to try for a cover, best match first
 function getRegionCandidates(gameConsole, gameId, gameRegion, userRegion) {
   // US, Japanese and Korean games always use the cover of their own region
   const preferredRegion = ['US', 'JA', 'KO'].includes(gameRegion)
     ? gameRegion
     : userRegion;
+  const americanRegion =
+    gameConsole === CONSOLE.SWITCH &&
+    SWITCH_US_ART_REGIONS.includes(preferredRegion)
+      ? 'US'
+      : null;
   // Switch IDs don't contain a region letter
   const countryRegion =
     gameConsole === CONSOLE.SWITCH
       ? null
       : COUNTRY_REGIONS[gameId.charAt(3)];
 
-  const candidates = [preferredRegion, countryRegion, gameRegion, 'EN', 'US']
+  // Canadian and Mexican art still wins over American art where it exists
+  const candidates = [
+    preferredRegion === 'EN' ? americanRegion : preferredRegion,
+    americanRegion,
+    preferredRegion,
+    countryRegion,
+    gameRegion,
+    'EN',
+    'US',
+  ]
     .filter(Boolean)
     .map((region) => GAMETDB_REGIONS[region] ?? region);
 
