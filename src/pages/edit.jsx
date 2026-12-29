@@ -165,6 +165,7 @@ function EditPage({ tagInfo }) {
               disabled={isSubmitting}
               type="submit"
               variant="success"
+              aria-label="Save"
               style={{
                 bottom: '7%',
                 right: '5%',

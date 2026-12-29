@@ -120,7 +120,7 @@ function CreditsPage({ name_on_riitag }) {
         </Col>
         <Col xs={3} className="text-end">
           <Image
-            className={`${styles.spin} no-shadow`}
+            className={`${styles.spin} no-shadow img-fluid`}
             alt="Star"
             width={104}
             height={104}

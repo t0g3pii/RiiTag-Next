@@ -20,9 +20,9 @@ function GameLeaderboardCard({ game, position }) {
         <Card.Footer>
           Played <strong>{game.playcount}</strong>{' '}
           {game.playcount === 1 ? 'time' : 'times'} since{' '}
-          {dayjs(game.first_played).format(DATE_FORMAT)}
+          {dayjs.utc(game.first_played).format(DATE_FORMAT)}
           <br />
-          Last played on {dayjs(game.last_played).format(DATE_FORMAT)}
+          Last played on {dayjs.utc(game.last_played).format(DATE_FORMAT)}
         </Card.Footer>
       </Card>
     </Col>
