@@ -9,8 +9,13 @@ const CMOC_BASE_URL = 'https://miicontestp.wii.rc24.xyz';
 const MII_RENDERER_BASE_URL = 'https://mii-unsecure.ariankordi.net';
 
 export async function getMiiHexDataFromCMOC(entryNo) {
+  if (typeof entryNo !== 'string') {
+    throw new TypeError(
+      'Entry Number must be exactly 12 numbers long (ignoring dashes).'
+    );
+  }
   const cleanedEntryNo = entryNo.replaceAll('-', '');
-  if (cleanedEntryNo.length !== 12 || Number.isNaN(cleanedEntryNo) === true) {
+  if (!/^\d{12}$/.test(cleanedEntryNo)) {
     throw new Error(
       'Entry Number must be exactly 12 numbers long (ignoring dashes).'
     );
@@ -76,11 +81,15 @@ export async function getMiiFromQR(data) {
 }
 
 export async function getMiiFromHexData(miiData) {
+  if (typeof miiData !== 'string' || miiData.trim().length === 0) {
+    throw new Error('Mii data is empty.');
+  }
+
   // 1) Spezieller Fall: 3DS / QR-Code Mii Studio URL-Daten (historisches Verhalten)
   // Diese Daten sind 94 Zeichen lang und werden direkt an Nintendos Studio-Endpoint
   // weitergereicht.
   if (miiData.length === 94) {
-    const url = `https://studio.mii.nintendo.com/miis/image.png?data=${miiData}&type=face&width=512&instanceCount=1`;
+    const url = `https://studio.mii.nintendo.com/miis/image.png?data=${encodeURIComponent(miiData)}&type=face&width=512&instanceCount=1`;
     logger.info(`Downloading QR Mii from ${url}`);
     const response = await fetch(url);
     if (!response.ok) {
@@ -119,7 +128,7 @@ export async function getMiiFromHexData(miiData) {
   });
   if (!response.ok) {
     throw new Error(
-      `Image download failed, got HTTP error ${response.status}} from Mii Renderer: ${url}`
+      `Image download failed, got HTTP error ${response.status} from Mii Renderer: ${url}`
     );
   }
 

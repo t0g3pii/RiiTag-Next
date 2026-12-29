@@ -8,22 +8,34 @@ import { setFileHeaders } from '@/lib/utils/utils';
 import logger from '@/lib/logger';
 import { getMiiFromHexData, getMiiHexDataFromCMOC } from '@/lib/riitag/mii';
 
+import { isPathInside } from '@/lib/utils/serverUtils';
+
 /* Endpoint examples:
  * /api/cmoc/3362-4305-0645
  * /api/cmoc/900961553119
  * /api/cmoc/111111111111 <- should return unknown
  */
 async function getCmocMii(request, response) {
-  let { cmocEntryNo } = request.query;
-  cmocEntryNo = cmocEntryNo.replaceAll('-', '');
+  const rawEntryNo = request.query.cmocEntryNo;
+  if (typeof rawEntryNo !== 'string') {
+    return response
+      .status(HTTP_CODE.BAD_REQUEST)
+      .send({ error: 'Invalid data' });
+  }
+  const cmocEntryNo = rawEntryNo.replaceAll('-', '');
 
-  if (cmocEntryNo.length !== 12 || Number.isNaN(cmocEntryNo)) {
+  if (!/^\d{12}$/.test(cmocEntryNo)) {
     return response
       .status(HTTP_CODE.BAD_REQUEST)
       .send({ error: 'Invalid data' });
   }
 
   const filepath = path.resolve(CACHE.CMOC_MIIS, `${cmocEntryNo}.png`);
+  if (!isPathInside(CACHE.CMOC_MIIS, filepath)) {
+    return response
+      .status(HTTP_CODE.BAD_REQUEST)
+      .send({ error: 'Invalid data' });
+  }
   if (!(await exists(filepath))) {
     // Download first
     try {

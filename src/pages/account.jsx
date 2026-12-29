@@ -37,6 +37,16 @@ export const getServerSideProps = withSession(async ({ req }) => {
     },
   });
 
+  if (!accountInfo) {
+    req.session.destroy();
+    return {
+      redirect: {
+        destination: '/',
+        permanent: false,
+      },
+    };
+  }
+
   return { props: { accountInfo: JSON.parse(safeJsonStringify(accountInfo)) } };
 });
 

@@ -25,7 +25,7 @@ This is [RiiTag](https://tag.rc24.xyz/) rewritten in [Next.js](https://nextjs.or
 
 ## Requirements
 
-- [NodeJS](https://nodejs.org/) v16+
+- [NodeJS](https://nodejs.org/) v20.9+
 - MySQL or MariaDB database
 - [Sharpii .NET Core](https://github.com/TheShadowEevee/Sharpii-NetCore/releases) in `PATH` as `sharpii`
 - Active internet connection

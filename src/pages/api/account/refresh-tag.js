@@ -26,6 +26,12 @@ async function refreshTag(request, response) {
     },
   });
 
+  if (!user) {
+    return response
+      .status(HTTP_CODE.UNAUTHORIZED)
+      .json({ error: 'Unauthorized' });
+  }
+
   try {
     await limiter.check(response, 3, username);
   } catch {

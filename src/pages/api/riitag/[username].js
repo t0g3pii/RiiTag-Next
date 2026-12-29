@@ -7,28 +7,60 @@ import { CACHE } from '@/lib/constants/filePaths';
 import { exists } from '@/lib/utils/fileUtils';
 import { makeBanner } from '@/lib/riitag/banner';
 import logger from '@/lib/logger';
-import { setFileHeaders } from '@/lib/utils/utils';
+import { isBlank, setFileHeaders } from '@/lib/utils/utils';
+import { isPathInside } from '@/lib/utils/serverUtils';
+
+const TAG_DIR = path.resolve(process.cwd(), 'public', 'img', 'tag');
 
 async function getRiitag(request, response) {
   const { username } = request.query;
   const max = request.query.max === 'true';
 
+  if (typeof username !== 'string' || isBlank(username)) {
+    response.setHeader('Content-Type', 'image/png');
+    setFileHeaders(response, 'riitag-notfound.png');
+    return response
+      .status(HTTP_CODE.BAD_REQUEST)
+      .send(
+        await fs.promises.readFile(
+          path.resolve(TAG_DIR, max ? 'tagnotfound.max.png' : 'tagnotfound.png')
+        )
+      );
+  }
+
   const user = await prisma.user.findUnique({
     where: {
-      username: username.toString(),
+      username,
     },
   });
 
   if (user === null) {
     response.setHeader('Content-Type', 'image/png');
     setFileHeaders(response, `riitag-${username}.png`);
-    return response.status(HTTP_CODE.NOT_FOUND).send(await fs.promises.readFile(max ? "public/img/tag/tagnotfound.max.png" : "public/tagnotfound.png"));
+    return response
+      .status(HTTP_CODE.NOT_FOUND)
+      .send(
+        await fs.promises.readFile(
+          path.resolve(TAG_DIR, max ? 'tagnotfound.max.png' : 'tagnotfound.png')
+        )
+      );
   }
 
   const filepath = path.resolve(
     CACHE.TAGS,
     max ? `${user.username}.max.png` : `${user.username}.png`
   );
+  if (!isPathInside(CACHE.TAGS, filepath)) {
+    response.setHeader('Content-Type', 'image/png');
+    setFileHeaders(response, 'riitag-notfound.png');
+    return response
+      .status(HTTP_CODE.BAD_REQUEST)
+      .send(
+        await fs.promises.readFile(
+          path.resolve(TAG_DIR, max ? 'tagnotfound.max.png' : 'tagnotfound.png')
+        )
+      );
+  }
 
   if (!(await exists(filepath))) {
     try {
@@ -37,7 +69,13 @@ async function getRiitag(request, response) {
       logger.error(error);
       response.setHeader('Content-Type', 'image/png');
       setFileHeaders(response, `riitag-${username}.png`);
-      return response.status(HTTP_CODE.INTERNAL_SERVER_ERROR).send(await fs.promises.readFile(max ? "public/img/tag/error.max.png" : "public/error.png"));
+      return response
+        .status(HTTP_CODE.INTERNAL_SERVER_ERROR)
+        .send(
+          await fs.promises.readFile(
+            path.resolve(TAG_DIR, max ? 'error.max.png' : 'error.png')
+          )
+        );
     }
   }
 

@@ -37,5 +37,5 @@ export async function userIsAdmin(username) {
     },
   });
 
-  return user.role === 'admin';
+  return user?.role === 'admin';
 }

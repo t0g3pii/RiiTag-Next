@@ -10,8 +10,15 @@ import COVER_TYPE from '@/lib/constants/coverType';
 import { isBlank } from '@/lib/utils/utils';
 import { getCover } from '@/lib/riitag/cover';
 import { getMiiFromHexData, getMiiHexDataFromCMOC } from '@/lib/riitag/mii';
+import { isValidBackground } from '@/lib/constants/forms/backgrounds';
+import { isPathInside } from '@/lib/utils/serverUtils';
+
+let fontsLoaded = false;
 
 async function loadFonts() {
+  if (fontsLoaded) {
+    return;
+  }
   const fontJsons = await fs.promises.readdir(DATA.FONTS);
 
   await Promise.all(
@@ -20,15 +27,16 @@ async function loadFonts() {
         await fs.promises.readFile(path.resolve(DATA.FONTS, fontJson), 'utf8')
       );
 
-      font.styles.map(async (fontStyle) => {
+      for (const fontStyle of font.styles) {
         Canvas.registerFont(path.resolve(DATA.FONTFILES, fontStyle.file), {
           family: font.family,
           weight: fontStyle.weight,
           style: fontStyle.style,
         });
-      });
+      }
     })
   );
+  fontsLoaded = true;
 }
 
 function getFont(overlay, user, type) {
@@ -110,14 +118,15 @@ export async function makeBanner(user) {
   const context = canvas.getContext('2d');
 
   // Background image
-  const bgPath = path.resolve(
-    Number.isNaN(
-      Number(user.background.replace(/.*\//, '').replace(/\.png$/, ''))
-    )
-      ? PUBLIC.BACKGROUND
-      : CACHE.BACKGROUNDS,
-    user.background
-  );
+  if (!isValidBackground(user.background, user.username)) {
+    throw new Error(`Invalid background ${user.background}`);
+  }
+  const isCustomBackground = user.background === `${user.username}.png`;
+  const bgBaseDirectory = isCustomBackground ? CACHE.BACKGROUNDS : PUBLIC.BACKGROUND;
+  const bgPath = path.resolve(bgBaseDirectory, user.background);
+  if (!isPathInside(bgBaseDirectory, bgPath)) {
+    throw new Error(`Invalid background path ${user.background}`);
+  }
   if (!(await exists(bgPath))) {
     throw new Error(`Background ${user.background} does not exist`);
   }
@@ -368,7 +377,7 @@ export async function makeBanner(user) {
     if (overlay.mii.background) {
       await context.drawImage(
         await Canvas.loadImage(
-          path.resolve(PUBLIC.OVERLAY_IMAGE, overlay.avatar.background)
+          path.resolve(PUBLIC.OVERLAY_IMAGE, overlay.mii.background)
         ),
         overlay.mii.background_x,
         overlay.mii.background_y,

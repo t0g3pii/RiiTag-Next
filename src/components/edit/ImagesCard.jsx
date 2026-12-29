@@ -16,7 +16,13 @@ const backgrounds = BACKGROUNDS.map((background) => ({
   label: background,
 }));
 
-function ImagesCard({ values, errors, handleChange, username }) {
+function ImagesCard({
+  values,
+  errors,
+  handleChange,
+  setFieldValue,
+  username,
+}) {
   return (
     <Card className="mb-3" bg="secondary" text="white">
       <Card.Header as="h5">Images</Card.Header>
@@ -75,16 +81,21 @@ function ImagesCard({ values, errors, handleChange, username }) {
               accept=".png"
               name="file"
               type="file"
-              onChange={(event) => {
+              onChange={async (event) => {
+                const selectedFile = event.currentTarget.files?.[0];
+                if (!selectedFile) {
+                  return;
+                }
                 const formData = new FormData();
-                formData.append('file', event.currentTarget.files[0]);
+                formData.append('file', selectedFile);
 
-                values.background = `${username}.png`;
-
-                return fetch('/api/account/background-upload', {
+                const response = await fetch('/api/account/background-upload', {
                   method: 'POST',
                   body: formData,
                 });
+                if (response.ok) {
+                  setFieldValue('background', `${username}.png`);
+                }
               }}
             />
             <p>
@@ -98,15 +109,9 @@ function ImagesCard({ values, errors, handleChange, username }) {
               alt="Background Preview"
               className="img-thumbnail mx-auto d-block"
               src={
-                Number.isNaN(
-                  Number(
-                    values.background
-                      .replace(/.*\//, '')
-                      .replace(/\.png$/, '')
-                  )
-                )
-                  ? `/img/background/${values.background}`
-                  : 'api/account/uploaded-background'
+                values.background === `${username}.png`
+                  ? '/api/account/uploaded-background'
+                  : `/img/background/${values.background}`
               }
             />
           </Col>
@@ -169,6 +174,7 @@ ImagesCard.propTypes = {
   values: PropTypes.object.isRequired,
   errors: PropTypes.object.isRequired,
   handleChange: PropTypes.func.isRequired,
+  setFieldValue: PropTypes.func.isRequired,
   username: PropTypes.string.isRequired,
 };
 
