@@ -36,6 +36,8 @@ function MiiPage({ miiInfo, loadedAt }) {
   return (
     <Container>
       <NextSeo
+        noindex
+        nofollow
         title="Edit Mii"
         openGraph={{
           url: `${ENV.BASE_URL}/mii`,

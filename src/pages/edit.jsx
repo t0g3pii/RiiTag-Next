@@ -155,6 +155,8 @@ function EditPage({ tagInfo }) {
         <Form noValidate onSubmit={handleSubmit}>
           <Container>
             <NextSeo
+              noindex
+              nofollow
               title="Edit RiiTag"
               openGraph={{
                 url: `${ENV.BASE_URL}/edit`,

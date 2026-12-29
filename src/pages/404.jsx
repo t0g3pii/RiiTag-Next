@@ -5,7 +5,7 @@ import { NextSeo } from 'next-seo';
 export default function Error404() {
   return (
     <Container>
-      <NextSeo title="404 Error" />
+      <NextSeo noindex nofollow title="404 Error" />
       <Row>
         <Col className="text-center">
           <h1>404 - Page not found</h1>

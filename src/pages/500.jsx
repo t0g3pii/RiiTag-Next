@@ -5,7 +5,7 @@ import { NextSeo } from 'next-seo';
 export default function Error500() {
   return (
     <Container>
-      <NextSeo title="500 Error" />
+      <NextSeo noindex nofollow title="500 Error" />
       <Row>
         <Col className="text-center">
           <h1>500 Internal Server Error</h1>

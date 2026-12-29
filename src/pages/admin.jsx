@@ -59,6 +59,8 @@ function AdminPage({ systemInfo }) {
   return (
     <Container>
       <NextSeo
+        noindex
+        nofollow
         title="Admin"
         openGraph={{
           url: `${ENV.BASE_URL}/admin`,

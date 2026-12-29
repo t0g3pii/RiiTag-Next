@@ -8,8 +8,12 @@ import { SSRProvider } from 'react-bootstrap';
 import AppNavbar from '@/components/shared/AppNavbar';
 import AppFooter from '@/components/shared/AppFooter';
 import ENV from '@/lib/constants/environmentVariables';
+import { useRouter } from 'next/router';
+import { SITE_DESCRIPTION, absoluteUrl } from '@/lib/seo';
 
 function App({ Component, pageProps }) {
+  const canonical = absoluteUrl(useRouter().asPath.split(/[#?]/)[0]);
+
   return (
     <SSRProvider>
       <SWRConfig
@@ -24,7 +28,8 @@ function App({ Component, pageProps }) {
           title={undefined}
           titleTemplate="RiiTag | %s"
           defaultTitle="RiiTag"
-          description="RiiTag is a customizable gamertag for the Wii."
+          description={SITE_DESCRIPTION}
+          canonical={canonical}
           additionalLinkTags={[
             {
               rel: 'apple-touch-icon',
@@ -48,7 +53,7 @@ function App({ Component, pageProps }) {
             },
             {
               rel: 'mask-icon',
-              href: `${ENV.BASE_URL}/img/safari-pinned-tag.svg`,
+              href: `${ENV.BASE_URL}/img/safari-pinned-tab.svg`,
               color: '#5bbad5',
             },
           ]}
@@ -56,7 +61,7 @@ function App({ Component, pageProps }) {
           openGraph={{
             type: 'website',
             locale: 'en',
-            url: ENV.BASE_URL,
+            url: canonical,
             site_name: 'RiiTag',
             images: [
               {

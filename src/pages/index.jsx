@@ -8,6 +8,8 @@ import { faDiscord } from '@fortawesome/free-brands-svg-icons';
 import { faBook, faRobot } from '@fortawesome/free-solid-svg-icons';
 import Link from 'next/link';
 import { NextSeo } from 'next-seo';
+import Head from 'next/head';
+import { SITE_DESCRIPTION, absoluteUrl } from '@/lib/seo';
 import useInfo from '@/lib/swr-hooks/useInfo';
 import prisma from '@/lib/db';
 import RiiTagCarousel from '@/components/index/RiiTagCarousel';
@@ -55,6 +57,24 @@ function IndexPage({ userCount, playCount, randomUsers }) {
   return (
     <Container>
       <NextSeo />
+      <Head>
+        <script
+          type="application/ld+json"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'WebApplication',
+              name: 'RiiTag',
+              url: absoluteUrl('/'),
+              description: SITE_DESCRIPTION,
+              applicationCategory: 'GameApplication',
+              operatingSystem: 'Web',
+              offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+            }),
+          }}
+        />
+      </Head>
       <Row>
         <Col className="text-center">
           <h1>Welcome to t0g3pii&apos;s RiiTag!</h1>

@@ -154,7 +154,7 @@ function FriendEditPage({ tagInfo }) {
       {({ values, errors, handleChange, handleSubmit, isSubmitting }) => (
         <Form noValidate onSubmit={handleSubmit}>
           <Container>
-            <NextSeo
+            <NextSeo noindex nofollow
               title="Edit RiiTag"
               openGraph={{
                 url: `${ENV.BASE_URL}/edit`,

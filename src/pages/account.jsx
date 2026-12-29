@@ -44,6 +44,8 @@ function AccountPage({ accountInfo }) {
   return (
     <Container>
       <NextSeo
+        noindex
+        nofollow
         title="Account"
         openGraph={{
           url: `${ENV.BASE_URL}/account`,
