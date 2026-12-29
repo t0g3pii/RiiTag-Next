@@ -2,6 +2,7 @@ import path from 'node:path';
 import { ncWithSession } from '@/lib/routing';
 import HTTP_CODE from '@/lib/constants/httpStatusCodes';
 import { isBlank } from '@/lib/utils/utils';
+import { resolveWithin } from '@/lib/utils/security';
 import prisma from '@/lib/db';
 import { makeBanner } from '@/lib/riitag/banner';
 import { isValidMiiType, MII_TYPE } from '@/lib/constants/miiType';
@@ -146,7 +147,7 @@ async function updateMii(request, response) {
         // Direkt nach dem Speichern das gerenderte Mii aktualisieren,
         // damit die Vorschau sofort das neue Bild zeigt.
         try {
-          const filepath = path.resolve(CACHE.MIIS, `${user.username}.png`);
+          const filepath = resolveWithin(CACHE.MIIS, `${user.username}.png`);
           const miiImage = await getMiiFromHexData(miiHexData);
           await saveFile(filepath, miiImage);
         } catch (renderError) {

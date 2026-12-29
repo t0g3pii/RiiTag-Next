@@ -61,6 +61,12 @@ async function exportData(request, response) {
       },
     });
 
+    if (!data) {
+      return response
+        .status(HTTP_CODE.NOT_FOUND)
+        .json({ error: 'User not found' });
+    }
+
     return response.status(HTTP_CODE.OK).json(data);
   } catch (error) {
     logger.error(error);

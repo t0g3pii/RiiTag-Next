@@ -19,7 +19,7 @@ export async function getStaticProps() {
       SELECT SUM(coins)
       FROM user
   `;
-  const playCount = Number(playCountResult[0]['SUM(coins)']);
+  const playCount = Number(playCountResult[0]?.['SUM(coins)'] ?? 0);
   const randomUsers = await prisma.$queryRaw`
       SELECT user.username, user.name_on_riitag, user.updated_at
       FROM user
@@ -45,7 +45,7 @@ function IndexPage({ userCount, playCount, randomUsers }) {
 
   useEffect(() => {
     if (router.query.error) {
-      window.history.replaceState(null, null, '/');
+      window.history.replaceState(null, '', '/');
       toast.error(
         'There was an error while logging you in. Please try again later.'
       );
@@ -127,7 +127,7 @@ function IndexPage({ userCount, playCount, randomUsers }) {
               <p className="text-center">
                 If an account does not exist, it will be created. You agree to our{' '}
                 <Link href="/privacy-policy">Privacy Policy</Link> and our{' '}
-                <Link href="tos">Terms of Service</Link>.
+                <Link href="/tos">Terms of Service</Link>.
               </p>
             </Col>
           </Row>

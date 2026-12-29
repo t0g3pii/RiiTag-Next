@@ -31,6 +31,13 @@ async function getInfo(request, response) {
     },
   });
 
+  if (!user) {
+    request.session.destroy();
+    return response
+      .status(HTTP_CODE.UNAUTHORIZED)
+      .json({ error: 'Unauthorized' });
+  }
+
   return response.status(HTTP_CODE.OK).json(user);
 }
 

@@ -50,6 +50,15 @@ export const getServerSideProps = withSession(async ({ req }) => {
     },
   });
 
+  if (!tagInfo) {
+    return {
+      redirect: {
+        destination: '/',
+        permanent: false,
+      },
+    };
+  }
+
   return { props: { tagInfo } };
 });
 
@@ -151,7 +160,14 @@ function FriendEditPage({ tagInfo }) {
         setSubmitting(false);
       }}
     >
-      {({ values, errors, handleChange, handleSubmit, isSubmitting }) => (
+      {({
+        values,
+        errors,
+        handleChange,
+        handleSubmit,
+        isSubmitting,
+        setFieldValue,
+      }) => (
         <Form noValidate onSubmit={handleSubmit}>
           <Container>
             <NextSeo
@@ -192,6 +208,7 @@ function FriendEditPage({ tagInfo }) {
                   values={values}
                   errors={errors}
                   handleChange={handleChange}
+                  setFieldValue={setFieldValue}
                   username={tagInfo.username}
                 />
               </Col>

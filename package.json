@@ -18,6 +18,7 @@
     "prod:migrate": "dotenv -e .env.production.local prisma migrate deploy",
     "prod:build": "next build",
     "prod:start": "next start",
+    "test:e2e": "playwright test",
     "global:check-dependencies": "npm-check --skip-unused"
   },
   "devDependencies": {

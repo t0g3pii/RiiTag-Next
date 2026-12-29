@@ -560,3 +560,15 @@ export const BACKGROUNDS = Object.freeze([
   'zelda9.png',
   'zelda10.png',
 ]);
+
+const BACKGROUND_SET = new Set(BACKGROUNDS);
+
+export function isValidBackground(background, username) {
+  if (typeof background !== 'string' || background.length === 0) {
+    return false;
+  }
+  if (BACKGROUND_SET.has(background)) {
+    return true;
+  }
+  return Boolean(username) && background === `${username}.png`;
+}

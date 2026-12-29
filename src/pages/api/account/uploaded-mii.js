@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { ncWithSession } from '@/lib/routing';
 import HTTP_CODE from '@/lib/constants/httpStatusCodes';
 import prisma from '@/lib/db';
@@ -7,6 +6,7 @@ import { MII_TYPE } from '@/lib/constants/miiType';
 import { setPrivateFileHeaders } from '@/lib/utils/utils';
 import { CACHE, PUBLIC } from '@/lib/constants/filePaths';
 import { exists, saveFile } from '@/lib/utils/fileUtils';
+import { resolveWithin } from '@/lib/utils/security';
 import { getMiiFromHexData } from '@/lib/riitag/mii';
 import logger from '@/lib/logger';
 
@@ -30,6 +30,12 @@ async function getMyUploadedMii(request, response) {
     },
   });
 
+  if (!user) {
+    return response
+      .status(HTTP_CODE.UNAUTHORIZED)
+      .json({ error: 'Unauthorized' });
+  }
+
   if (user.mii_type !== MII_TYPE.UPLOAD) {
     response.setHeader('Content-Type', 'image/png');
     setPrivateFileHeaders(response, 'unknown.png');
@@ -38,7 +44,7 @@ async function getMyUploadedMii(request, response) {
       .send(await fs.promises.readFile(PUBLIC.UNKNOWN_MII));
   }
 
-  const filepath = path.resolve(CACHE.MIIS, `${user.username}.png`);
+  const filepath = resolveWithin(CACHE.MIIS, `${user.username}.png`);
   if (!(await exists(filepath))) {
     // Download first
     try {

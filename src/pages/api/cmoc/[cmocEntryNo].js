@@ -1,9 +1,9 @@
-import path from 'node:path';
 import fs from 'node:fs';
 import { nc } from '@/lib/routing';
 import HTTP_CODE from '@/lib/constants/httpStatusCodes';
 import { CACHE, PUBLIC } from '@/lib/constants/filePaths';
 import { exists, saveFile } from '@/lib/utils/fileUtils';
+import { isValidCmocEntryNo, resolveWithin } from '@/lib/utils/security';
 import { setFileHeaders } from '@/lib/utils/utils';
 import logger from '@/lib/logger';
 import { getMiiFromHexData, getMiiHexDataFromCMOC } from '@/lib/riitag/mii';
@@ -15,15 +15,20 @@ import { getMiiFromHexData, getMiiHexDataFromCMOC } from '@/lib/riitag/mii';
  */
 async function getCmocMii(request, response) {
   let { cmocEntryNo } = request.query;
+  if (typeof cmocEntryNo !== 'string') {
+    return response
+      .status(HTTP_CODE.BAD_REQUEST)
+      .send({ error: 'Invalid data' });
+  }
   cmocEntryNo = cmocEntryNo.replaceAll('-', '');
 
-  if (cmocEntryNo.length !== 12 || Number.isNaN(cmocEntryNo)) {
+  if (!isValidCmocEntryNo(cmocEntryNo)) {
     return response
       .status(HTTP_CODE.BAD_REQUEST)
       .send({ error: 'Invalid data' });
   }
 
-  const filepath = path.resolve(CACHE.CMOC_MIIS, `${cmocEntryNo}.png`);
+  const filepath = resolveWithin(CACHE.CMOC_MIIS, `${cmocEntryNo}.png`);
   if (!(await exists(filepath))) {
     // Download first
     try {

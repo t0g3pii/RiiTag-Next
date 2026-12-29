@@ -1,3 +1,6 @@
+import crypto from 'node:crypto';
+import { sanitizeFilename } from '@/lib/utils/security';
+
 export function isBlank(string_) {
   if (Array.isArray(string_)) {
     if (string_.length === 0) {
@@ -5,7 +8,7 @@ export function isBlank(string_) {
     }
     string_ = string_.join('');
   }
-  return !string_ || string_.trim().length === 0;
+  return typeof string_ !== 'string' || string_.trim().length === 0;
 }
 
 export function isBoolean(value) {
@@ -13,13 +16,15 @@ export function isBoolean(value) {
 }
 
 export function setPrivateFileHeaders(response, filename) {
-  response.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+  const safeName = sanitizeFilename(filename);
+  response.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
   // Different for every user and can change at any time
   response.setHeader('Cache-Control', 'private, no-store');
 }
 
 export function setFileHeaders(response, filename) {
-  response.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+  const safeName = sanitizeFilename(filename);
+  response.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
 
   // This value is considered fresh for ten seconds (s-maxage=10).
   // If a request is repeated within the next 10 seconds, the previously
@@ -44,9 +49,9 @@ export function generateRandomKey(keyLength) {
   let lastChar = '';
 
   for (let index = 0; index < keyLength; index += 1) {
-    let char = chars.charAt(Math.floor(Math.random() * chars.length));
+    let char = chars.charAt(crypto.randomInt(chars.length));
     while (char === lastChar) {
-      char = chars.charAt(Math.floor(Math.random() * chars.length));
+      char = chars.charAt(crypto.randomInt(chars.length));
     }
     key += char;
     lastChar = char;

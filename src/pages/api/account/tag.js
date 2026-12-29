@@ -1,6 +1,7 @@
 import { ncWithSession } from '@/lib/routing';
 import HTTP_CODE from '@/lib/constants/httpStatusCodes';
 import { isBlank, isBoolean } from '@/lib/utils/utils';
+import { isValidBackground } from '@/lib/constants/forms/backgrounds';
 import { isValidCoverRegion } from '@/lib/constants/forms/coverRegions';
 import { isValidCoverType } from '@/lib/constants/forms/coverTypes';
 import { isValidOverlay } from '@/lib/constants/forms/overlays';
@@ -38,14 +39,25 @@ async function updateTagSettings(request, response) {
     isBlank(coverRegion) ||
     isBlank(coverType) ||
     isBlank(overlay) ||
+    isBlank(background) ||
     isBlank(flag) ||
     isBlank(coin) ||
     isBlank(font) ||
+    typeof nameOnRiiTag !== 'string' ||
+    typeof coverRegion !== 'string' ||
+    typeof coverType !== 'string' ||
+    typeof overlay !== 'string' ||
+    typeof background !== 'string' ||
+    typeof flag !== 'string' ||
+    typeof coin !== 'string' ||
+    typeof font !== 'string' ||
+    (comment != null && typeof comment !== 'string') ||
     nameOnRiiTag.length > 20 ||
-    comment.length > 50 ||
+    (comment && comment.length > 50) ||
     !isValidCoverType(coverType) ||
     !isValidCoverRegion(coverRegion) ||
     !isValidOverlay(overlay) ||
+    !isValidBackground(background, username) ||
     !isValidFlag(flag) ||
     !isValidCoin(coin) ||
     !isValidFont(font) ||

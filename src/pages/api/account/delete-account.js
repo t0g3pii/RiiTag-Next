@@ -1,12 +1,12 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import HTTP_CODE from '@/lib/constants/httpStatusCodes';
 import { ncWithSession } from '@/lib/routing';
 import prisma from '@/lib/db';
 import logger from '@/lib/logger';
 import { CACHE } from '@/lib/constants/filePaths';
+import { isValidUsername, resolveWithin } from '@/lib/utils/security';
 
-async function exportData(request, response) {
+async function deleteAccount(request, response) {
   const username = request.session?.username;
 
   if (!username) {
@@ -22,16 +22,20 @@ async function exportData(request, response) {
       },
     });
 
-    try {
-      await fs.promises.rm(path.resolve(CACHE.AVATAR, `${username}.png`));
-      await fs.promises.rm(path.resolve(CACHE.MIIS, `${username}.png`));
-      await fs.promises.rm(path.resolve(CACHE.TAGS, `${username}.png`));
-      await fs.promises.rm(path.resolve(CACHE.TAGS, `${username}.max.png`));
-      await fs.promises.rm(path.resolve(CACHE.WADS, username), {
-        recursive: true,
-      });
-    } catch {
-      // It's okay when the above files don't exist
+    if (isValidUsername(username)) {
+      const targets = [
+        resolveWithin(CACHE.AVATAR, `${username}.png`),
+        resolveWithin(CACHE.MIIS, `${username}.png`),
+        resolveWithin(CACHE.BACKGROUNDS, `${username}.png`),
+        resolveWithin(CACHE.TAGS, `${username}.png`),
+        resolveWithin(CACHE.TAGS, `${username}.max.png`),
+        resolveWithin(CACHE.WADS, username),
+      ];
+      await Promise.allSettled(
+        targets.map((target) =>
+          fs.promises.rm(target, { recursive: true, force: true })
+        )
+      );
     }
 
     request.session.destroy();
@@ -42,6 +46,6 @@ async function exportData(request, response) {
   }
 }
 
-const handler = ncWithSession().post(exportData);
+const handler = ncWithSession().post(deleteAccount);
 
 export default handler;

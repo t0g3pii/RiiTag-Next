@@ -2,6 +2,7 @@ import { ncWithSession } from '@/lib/routing';
 import HTTP_CODE from '@/lib/constants/httpStatusCodes';
 import prisma from '@/lib/db';
 import { isBlank } from '@/lib/utils/utils';
+import { sanitizeHtml } from '@/lib/utils/security';
 import logger from '@/lib/logger';
 import { userIsAdmin } from '@/lib/utils/databaseUtils';
 
@@ -17,7 +18,12 @@ async function updateText(request, response) {
       .json({ error: 'Unauthorized' });
   }
 
-  if (isBlank(text) || isBlank(path) || !validPaths.includes(path)) {
+  if (
+    typeof text !== 'string' ||
+    isBlank(text) ||
+    isBlank(path) ||
+    !validPaths.includes(path)
+  ) {
     return response
       .status(HTTP_CODE.BAD_REQUEST)
       .send({ error: 'Invalid data' });
@@ -25,9 +31,11 @@ async function updateText(request, response) {
 
   if (!(await userIsAdmin(username))) {
     return response
-      .status(HTTP_CODE.UNAUTHORIZED)
-      .json({ error: 'Unauthorized' });
+      .status(HTTP_CODE.FORBIDDEN)
+      .json({ error: 'Forbidden' });
   }
+
+  const sanitizedText = sanitizeHtml(text);
 
   try {
     await prisma.sys.upsert({
@@ -35,11 +43,11 @@ async function updateText(request, response) {
         key: path,
       },
       update: {
-        value: text,
+        value: sanitizedText,
       },
       create: {
         key: path,
-        value: text,
+        value: sanitizedText,
       },
     });
   } catch (error) {
