@@ -3,6 +3,7 @@ import path from 'node:path';
 import Canvas from 'canvas';
 import { CACHE, DATA, PUBLIC } from '@/lib/constants/filePaths';
 import { exists, saveFile } from '@/lib/utils/fileUtils';
+import { isSafeHttpUrl, resolveWithin } from '@/lib/utils/security';
 import logger from '@/lib/logger';
 import prisma from '@/lib/db';
 import CONSOLE from '@/lib/constants/console';
@@ -66,7 +67,10 @@ async function drawText(context, font, size, style, color, text, x, y, align) {
 }
 
 export async function getAvatar(username, image) {
-  const filepath = path.resolve(CACHE.AVATAR, `${username}.png`);
+  if (!isSafeHttpUrl(image)) {
+    throw new Error(`Invalid avatar URL: ${image}`);
+  }
+  const filepath = resolveWithin(CACHE.AVATAR, `${username}.png`);
 
   logger.info('Downloading avatar', image);
   const response = await fetch(image);
@@ -76,7 +80,7 @@ export async function getAvatar(username, image) {
     );
   }
 
-  await saveFile(filepath, response.body);
+  await saveFile(filepath, Buffer.from(await response.arrayBuffer()));
 
   return filepath;
 }
@@ -84,7 +88,7 @@ export async function getAvatar(username, image) {
 export async function makeBanner(user) {
   await loadFonts();
 
-  const overlayPath = path.resolve(DATA.OVERLAYS, `${user.overlay}.json`);
+  const overlayPath = resolveWithin(DATA.OVERLAYS, `${user.overlay}.json`);
   if (!(await exists(overlayPath))) {
     throw new Error(`Overlay ${user.overlay}.json does not exist`);
   }
@@ -110,18 +114,19 @@ export async function makeBanner(user) {
   const context = canvas.getContext('2d');
 
   // Background image
-  const bgPath = path.resolve(
-    Number.isNaN(
-      Number(user.background.replace(/.*\//, '').replace(/\.png$/, ''))
-    )
-      ? PUBLIC.BACKGROUND
-      : CACHE.BACKGROUNDS,
-    user.background
-  );
+  if (!user.background || typeof user.background !== 'string') {
+    throw new Error('Background is missing');
+  }
+  const bgBase = Number.isNaN(
+    Number(user.background.replace(/.*\//, '').replace(/\.png$/, ''))
+  )
+    ? PUBLIC.BACKGROUND
+    : CACHE.BACKGROUNDS;
+  const bgPath = resolveWithin(bgBase, user.background);
   if (!(await exists(bgPath))) {
     throw new Error(`Background ${user.background} does not exist`);
   }
-  await context.drawImage(await Canvas.loadImage(bgPath), 0, 0);
+  context.drawImage(await Canvas.loadImage(bgPath), 0, 0);
 
   // Covers
   const playlog = await prisma.playlog.findMany({
@@ -226,11 +231,11 @@ export async function makeBanner(user) {
   );
 
   // Flag
-  const flagPath = path.resolve(PUBLIC.FLAG, `${user.flag}.png`);
+  const flagPath = resolveWithin(PUBLIC.FLAG, `${user.flag}.png`);
   if (!(await exists(flagPath))) {
     throw new Error(`Flag ${user.flag}.png does not exist`);
   }
-  await context.drawImage(
+  context.drawImage(
     await Canvas.loadImage(flagPath),
     overlay.flag.x,
     overlay.flag.y
@@ -238,11 +243,11 @@ export async function makeBanner(user) {
 
   // Coin Image
   const coinImage = user.coin === 'default' ? overlay.coin_icon.img : user.coin;
-  const coinPath = path.resolve(PUBLIC.COIN, `${coinImage}.png`);
+  const coinPath = resolveWithin(PUBLIC.COIN, `${coinImage}.png`);
   if (!(await exists(coinPath))) {
     throw new Error(`Coin ${coinImage}.png does not exist`);
   }
-  await context.drawImage(
+  context.drawImage(
     await Canvas.loadImage(coinPath),
     overlay.coin_icon.x,
     overlay.coin_icon.y
@@ -323,12 +328,12 @@ export async function makeBanner(user) {
     switch (user.mii_type) {
       case 'guest': {
         if (user.mii_data !== null) {
-          miiPath = path.resolve(PUBLIC.GUEST_MIIS, `${user.mii_data}.png`);
+          miiPath = resolveWithin(PUBLIC.GUEST_MIIS, `${user.mii_data}.png`);
         }
         break;
       }
       case 'cmoc': {
-        miiPath = path.resolve(CACHE.CMOC_MIIS, `${user.cmoc_entry_no}.png`);
+        miiPath = resolveWithin(CACHE.CMOC_MIIS, `${user.cmoc_entry_no}.png`);
         if (!(await exists(miiPath))) {
           try {
             let miiHexData = user.mii_data;
@@ -344,7 +349,7 @@ export async function makeBanner(user) {
         break;
       }
       case 'upload': {
-        miiPath = path.resolve(CACHE.MIIS, `${user.username}.png`);
+        miiPath = resolveWithin(CACHE.MIIS, `${user.username}.png`);
         if (!(await exists(miiPath))) {
           try {
             const mii = await getMiiFromHexData(user.mii_data);
@@ -366,9 +371,9 @@ export async function makeBanner(user) {
     }
 
     if (overlay.mii.background) {
-      await context.drawImage(
+      context.drawImage(
         await Canvas.loadImage(
-          path.resolve(PUBLIC.OVERLAY_IMAGE, overlay.avatar.background)
+          resolveWithin(PUBLIC.OVERLAY_IMAGE, overlay.mii.background)
         ),
         overlay.mii.background_x,
         overlay.mii.background_y,
@@ -377,7 +382,7 @@ export async function makeBanner(user) {
       );
     }
 
-    await context.drawImage(
+    context.drawImage(
       await Canvas.loadImage(miiPath),
       overlay.mii.x,
       overlay.mii.y,
@@ -387,13 +392,13 @@ export async function makeBanner(user) {
   }
 
   await saveFile(
-    path.resolve(CACHE.TAGS, `${user.username}.max.png`),
+    resolveWithin(CACHE.TAGS, `${user.username}.max.png`),
     canvas.createPNGStream()
   );
 
   const smallCanvas = new Canvas.Canvas(overlay.width / 3, overlay.height / 3);
   const smallContext = smallCanvas.getContext('2d');
-  await smallContext.drawImage(
+  smallContext.drawImage(
     canvas,
     0,
     0,
@@ -402,7 +407,7 @@ export async function makeBanner(user) {
   );
 
   await saveFile(
-    path.resolve(CACHE.TAGS, `${user.username}.png`),
+    resolveWithin(CACHE.TAGS, `${user.username}.png`),
     smallCanvas.createPNGStream()
   );
 }

@@ -16,11 +16,12 @@ const rateLimit = (options) => {
         tokenCount[0] += 1;
 
         const currentUsage = tokenCount[0];
-        const isRateLimited = currentUsage >= Number.parseInt(limit, 10);
-        response.setHeader('X-RateLimit-Limit', limit);
+        const parsedLimit = Number.parseInt(limit, 10);
+        const isRateLimited = currentUsage > parsedLimit;
+        response.setHeader('X-RateLimit-Limit', parsedLimit);
         response.setHeader(
           'X-RateLimit-Remaining',
-          isRateLimited ? 0 : limit - currentUsage
+          isRateLimited ? 0 : parsedLimit - currentUsage
         );
 
         // eslint-disable-next-line no-promise-executor-return

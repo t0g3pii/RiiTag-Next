@@ -6,9 +6,14 @@ import { getGameRegion } from '@/lib/riitag/cover';
 
 async function getUserByUsername(request, response) {
   const { username } = request.query;
+  if (typeof username !== 'string' || username.length === 0) {
+    return response
+      .status(HTTP_CODE.BAD_REQUEST)
+      .send({ error: 'Invalid username' });
+  }
   const user = await prisma.user.findUnique({
     where: {
-      username: username.toString(),
+      username,
     },
   });
 
@@ -44,11 +49,20 @@ async function getUserByUsername(request, response) {
   let lastPlayed = null;
   if (playlog !== null && playlog.length > 0) {
     const lastGame = playlog[0];
+    let region = null;
+    try {
+      region = await getGameRegion(
+        lastGame.game.console,
+        lastGame.game.game_id
+      );
+    } catch {
+      region = null;
+    }
     lastPlayed = {
       game_id: lastGame.game.game_id,
       name: lastGame.game.name,
       console: lastGame.game.console,
-      region: await getGameRegion(lastGame.game.console, lastGame.game.game_id),
+      region,
       cover_url: `${ENV.BASE_URL}/api/cover/${lastGame.game.console}/${lastGame.game.game_id}`,
       time: Math.round(new Date(playlog[0].played_on).getTime() / 1000),
     };

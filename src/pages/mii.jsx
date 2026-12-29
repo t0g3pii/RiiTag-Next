@@ -29,6 +29,15 @@ export const getServerSideProps = withSession(async ({ req }) => {
     },
   });
 
+  if (!miiInfo) {
+    return {
+      redirect: {
+        destination: '/',
+        permanent: false,
+      },
+    };
+  }
+
   return { props: { miiInfo, loadedAt: Date.now() } };
 });
 

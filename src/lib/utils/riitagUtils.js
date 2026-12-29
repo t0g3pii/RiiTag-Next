@@ -33,12 +33,14 @@ export async function getGameNameFromTitlesTxt(txtname, gameId) {
   });
 
   for await (const line of linereader) {
-    if (line.startsWith(gameId)) {
+    if (line.startsWith(`${gameId} = `)) {
+      linereader.close();
       fileStream.close();
-      return line.split(' = ')[1];
+      return line.slice(gameId.length + 3);
     }
   }
 
+  linereader.close();
   fileStream.close();
   return null;
 }
@@ -90,7 +92,7 @@ const SWITCH_REGIONS = Object.freeze({
 export async function getSwitchGameIdByNameAndRegion(gameName, region) {
   const foundIds = await getSwitchGameIds(gameName);
 
-  if (!foundIds) {
+  if (!foundIds || foundIds.length === 0) {
     return null;
   }
 
@@ -131,7 +133,7 @@ export async function get3DSGameIdByNameAndRegion(gameName, region) {
 
       foundIds = getSimilarKeys(threeds_ids1, gameName, Object.keys(threeds_ids1));
 
-      if (!foundIds) {
+      if (!foundIds || foundIds.length === 0) {
         return null;
       }
     }
@@ -244,7 +246,7 @@ export async function updateRiiTag(user, gameId, gameName, gameConsole) {
         },
       },
       update: {
-        name: gameName,
+        ...(gameName ? { name: gameName } : {}),
         playcount: {
           increment: 1,
         },

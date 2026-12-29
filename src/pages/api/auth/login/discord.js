@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { ncWithSession } from '@/lib/routing';
 import { generateRandomKey, isBlank } from '@/lib/utils/utils';
 import { LOGIN_ERROR_URI } from '@/lib/utils/oAuthUtils';
@@ -11,12 +12,17 @@ const BASE_URL = 'https://discord.com/api';
 const REDIRECT_URI = `${ENV.BASE_URL}/api/auth/login/discord`;
 
 async function generateAuthorizeUrl(request, response) {
+  const state = generateRandomKey(32);
+  request.session.oauthState = state;
+  await request.session.save();
+
   const authUri = new URL(`${BASE_URL}/oauth2/authorize`);
   authUri.searchParams.set('client_id', ENV.DISCORD_CLIENT_ID);
   authUri.searchParams.set('redirect_uri', REDIRECT_URI);
   authUri.searchParams.set('prompt', 'none');
   authUri.searchParams.set('response_type', 'code');
   authUri.searchParams.set('scope', 'identify');
+  authUri.searchParams.set('state', state);
 
   return response.redirect(HTTP_CODE.FOUND, authUri.toString());
 }
@@ -65,7 +71,9 @@ async function getAuthorizationInformation(accessToken) {
 function getAvatarUrl(authInfo) {
   if (authInfo.user.avatar === null) {
     const defaultAvatarNumber =
-      Number.parseInt(authInfo.user.discriminator, 10) % 5;
+      authInfo.user.discriminator === '0'
+        ? Number((BigInt(authInfo.user.id) >> 22n) % 6n)
+        : Number.parseInt(authInfo.user.discriminator, 10) % 5;
     return `https://cdn.discordapp.com/embed/avatars/${defaultAvatarNumber}.png?size=512`;
   }
   const format = authInfo.user.avatar.startsWith('a_') ? 'gif' : 'png';
@@ -73,15 +81,33 @@ function getAvatarUrl(authInfo) {
 }
 
 async function oAuthCallback(request, response) {
-  const { code } = request.query;
+  const { code, state } = request.query;
+  const expectedState = request.session?.oauthState;
 
-  if (isBlank(code)) {
+  if (
+    isBlank(code) ||
+    typeof code !== 'string' ||
+    typeof state !== 'string' ||
+    typeof expectedState !== 'string'
+  ) {
     return response.redirect(LOGIN_ERROR_URI);
   }
 
+  const stateBuffer = Buffer.from(state);
+  const expectedBuffer = Buffer.from(expectedState);
+  if (
+    stateBuffer.length !== expectedBuffer.length ||
+    !crypto.timingSafeEqual(stateBuffer, expectedBuffer)
+  ) {
+    return response.redirect(LOGIN_ERROR_URI);
+  }
+
+  delete request.session.oauthState;
+  await request.session.save();
+
   let accessTokenResponse;
   try {
-    accessTokenResponse = await exchangeCode(code.toString());
+    accessTokenResponse = await exchangeCode(code);
   } catch (error) {
     logger.error(error);
     return response.redirect(LOGIN_ERROR_URI);

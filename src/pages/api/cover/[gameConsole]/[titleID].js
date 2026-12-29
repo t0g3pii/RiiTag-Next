@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { nc } from '@/lib/routing';
 import HTTP_CODE from '@/lib/constants/httpStatusCodes';
 import { setFileHeaders } from '@/lib/utils/utils';
+import { isValidTitleId } from '@/lib/utils/security';
 import CONSOLE from '@/lib/constants/console';
 import COVER_TYPE from '@/lib/constants/coverType';
 import { getCover, getGameRegion } from '@/lib/riitag/cover';
@@ -27,7 +28,11 @@ function getCoverType(gameConsole) {
 async function cover(request, response) {
   const { gameConsole, titleID } = request.query;
 
-  if (titleID.length < 4 || !validConsoles.has(gameConsole)) {
+  if (
+    typeof gameConsole !== 'string' ||
+    !validConsoles.has(gameConsole) ||
+    !isValidTitleId(titleID)
+  ) {
     return response
       .status(HTTP_CODE.BAD_REQUEST)
       .send({ error: 'Invalid data' });

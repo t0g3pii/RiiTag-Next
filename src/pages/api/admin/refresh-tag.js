@@ -23,8 +23,8 @@ async function refreshTag(request, response) {
 
   if (!(await userIsAdmin(actionUser))) {
     return response
-      .status(HTTP_CODE.UNAUTHORIZED)
-      .json({ error: 'Unauthorized' });
+      .status(HTTP_CODE.FORBIDDEN)
+      .json({ error: 'Forbidden' });
   }
 
   const user = await getUserByUsername(username);

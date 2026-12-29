@@ -12,28 +12,44 @@ export async function downloadSwitchTDB() {
         return Promise.reject();
     }
 
-    await saveFile(path.resolve(DATA.IDS, 'switchtdb.zip'), response.body);
+    await saveFile(
+        path.resolve(DATA.IDS, 'switchtdb.zip'),
+        Buffer.from(await response.arrayBuffer())
+    );
 
-    // Step 2: Unzip switchtdb.zip and save switchtdb.xml
-    const zip = new AdmZip(path.resolve(DATA.IDS, 'switchtdb.zip'));
-    zip.extractAllTo(path.resolve(DATA.IDS), true);
+    // Step 2: Safely extract switchtdb.xml from switchtdb.zip
+    const zipPath = path.resolve(DATA.IDS, 'switchtdb.zip');
+    const xmlPath = path.resolve(DATA.IDS, 'switchtdb.xml');
+    const zip = new AdmZip(zipPath);
+    const xmlEntry = zip
+        .getEntries()
+        .find((entry) => !entry.isDirectory && path.basename(entry.entryName) === 'switchtdb.xml');
+    if (!xmlEntry) {
+        await fs.remove(zipPath);
+        throw new Error('switchtdb.xml not found in downloaded archive');
+    }
+    await fs.writeFile(xmlPath, xmlEntry.getData());
 
-    await fs.remove(path.resolve(DATA.IDS, 'switchtdb.zip'));
+    await fs.remove(zipPath);
 
     // Step 3: Read and modify the XML
-    const xmlData = await fs.readFile(path.resolve(DATA.IDS, 'switchtdb.xml'));
+    const xmlData = await fs.readFile(xmlPath);
     const jsonData = await xml2js.parseStringPromise(xmlData, { explicitArray: false });
 
     // Step 4: Save the modified XML
     const builder = new xml2js.Builder();
     const modifiedXml = builder.buildObject(jsonData);
-    await fs.writeFile(path.resolve(DATA.IDS, 'switchtdb.xml'), modifiedXml);
+    await fs.writeFile(xmlPath, modifiedXml);
 
     // Step 5: Create switchtdb.json
-    const gameData = jsonData.datafile.game;
+    const rawGames = jsonData?.datafile?.game;
+    const gameData = Array.isArray(rawGames) ? rawGames : rawGames ? [rawGames] : [];
     const gameMap = {};
 
     gameData.forEach((game) => {
+        if (!game?.$?.name || !game.id) {
+            return;
+        }
         const name = game.$.name.split(/ \(/)[0];
         const { id } = game;
         if (!gameMap[name]) {

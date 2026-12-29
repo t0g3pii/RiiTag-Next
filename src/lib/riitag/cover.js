@@ -3,6 +3,7 @@ import COVER_TYPE from '@/lib/constants/coverType';
 import CONSOLE from '@/lib/constants/console';
 import { CACHE } from '@/lib/constants/filePaths';
 import { exists, saveFile } from '@/lib/utils/fileUtils';
+import { isValidTitleId, resolveWithin } from '@/lib/utils/security';
 import logger from '@/lib/logger';
 import { getSwitchGameRegions } from '@/lib/utils/switchTdb';
 
@@ -148,7 +149,18 @@ const COUNTRY_REGIONS = Object.freeze({
 // Remember covers that don't exist, so that we don't ask GameTDB
 // for them again on every single tag update
 const MISSING_COVER_TTL = 6 * 60 * 60 * 1000; // 6 hours
+const MAX_MISSING_COVERS = 5000;
 const missingCovers = new Map();
+
+function rememberMissingCover(url) {
+  if (missingCovers.size >= MAX_MISSING_COVERS) {
+    const oldestKey = missingCovers.keys().next().value;
+    if (oldestKey !== undefined) {
+      missingCovers.delete(oldestKey);
+    }
+  }
+  missingCovers.set(url, Date.now() + MISSING_COVER_TTL);
+}
 
 // Downloads a given cover - doesn't handle fallbacks!
 async function downloadCover(
@@ -158,8 +170,11 @@ async function downloadCover(
   gameId,
   cacheOnly = false
 ) {
+  if (!isValidTitleId(gameId)) {
+    throw new Error(`Invalid game ID: ${gameId}`);
+  }
   const extension = getExtension(coverType, gameConsole);
-  const filepath = path.resolve(
+  const filepath = resolveWithin(
     CACHE.COVER,
     gameConsole,
     coverType,
@@ -191,7 +206,7 @@ async function downloadCover(
 
   if (!response.ok) {
     if (response.status === 404) {
-      missingCovers.set(url, Date.now() + MISSING_COVER_TTL);
+      rememberMissingCover(url);
     }
     throw new Error(
       `Image download failed, got HTTP error ${response.status} from GameTDB: ${url}`
@@ -199,7 +214,7 @@ async function downloadCover(
   }
 
   missingCovers.delete(url);
-  await saveFile(filepath, response.body);
+  await saveFile(filepath, Buffer.from(await response.arrayBuffer()));
   return filepath;
 }
 

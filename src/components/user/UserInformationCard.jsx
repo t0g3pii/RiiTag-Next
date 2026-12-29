@@ -24,38 +24,35 @@ function UserInformationCard({ user, isLoggedIn }) {
           {dayjs(user.created_at).format(DATE_FORMAT) === "4th August 2022" ? ("") : (<li><strong>Registered:</strong>{' '} {dayjs(user.created_at).format(DATE_FORMAT)}</li>)}
           <li>
             <strong>Overlay:</strong>{' '}
-            {OVERLAYS.find((overlay) => overlay.value === user.overlay).label}
+            {OVERLAYS.find((overlay) => overlay.value === user.overlay)
+              ?.label ?? user.overlay}
           </li>
           <li>
             <strong>Background:</strong> {user.background}
           </li>
           <li>
             <strong>Coin:</strong>{' '}
-            {COINS.find((coin) => coin.value === user.coin).label}
+            {COINS.find((coin) => coin.value === user.coin)?.label ?? user.coin}
           </li>
           <li>
             <strong>Flag:</strong>{' '}
-            {FLAGS.find((flag) => flag.value === user.flag).label}
+            {FLAGS.find((flag) => flag.value === user.flag)?.label ?? user.flag}
           </li>
           <li>
             <strong>Font:</strong>{' '}
-            {FONTS.find((font) => font.value === user.font).label}
+            {FONTS.find((font) => font.value === user.font)?.label ?? user.font}
           </li>
           <li>
             <strong>Cover Region:</strong>{' '}
-            {
-              COVER_REGIONS.find(
-                (cover_region) => cover_region.value === user.cover_region
-              ).label
-            }
+            {COVER_REGIONS.find(
+              (cover_region) => cover_region.value === user.cover_region
+            )?.label ?? user.cover_region}
           </li>
           <li>
             <strong>Cover Type:</strong>{' '}
-            {
-              COVER_TYPES.find(
-                (cover_type) => cover_type.value === user.cover_type
-              ).label
-            }
+            {COVER_TYPES.find(
+              (cover_type) => cover_type.value === user.cover_type
+            )?.label ?? user.cover_type}
           </li>
         </ul>
         {isLoggedIn && (

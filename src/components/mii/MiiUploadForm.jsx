@@ -83,7 +83,7 @@ function MiiUploadForm({ setFieldValue, error, values, errors }) {
 
       {values.uploadMethod === 'pnid' && (
         <Form.Group controlId="pnid" className="mb-3">
-          <Form.Label>Nintendo Account ID (PNID)</Form.Label>
+          <Form.Label>Pretendo Network ID (PNID)</Form.Label>
           <Form.Control
             type="text"
             name="pnid"

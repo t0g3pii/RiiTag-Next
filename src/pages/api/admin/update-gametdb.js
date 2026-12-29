@@ -18,7 +18,10 @@ async function download(txtname) {
     return Promise.reject();
   }
 
-  return saveFile(path.resolve(DATA.GAMETDB, `${txtname}.txt`), response.body);
+  return saveFile(
+    path.resolve(DATA.GAMETDB, `${txtname}.txt`),
+    Buffer.from(await response.arrayBuffer())
+  );
 }
 
 async function updateGameTdb(request, response) {
@@ -32,8 +35,8 @@ async function updateGameTdb(request, response) {
 
   if (!(await userIsAdmin(username))) {
     return response
-      .status(HTTP_CODE.UNAUTHORIZED)
-      .json({ error: 'Unauthorized' });
+      .status(HTTP_CODE.FORBIDDEN)
+      .json({ error: 'Forbidden' });
   }
 
   await Promise.allSettled([
@@ -43,7 +46,14 @@ async function updateGameTdb(request, response) {
     download('switchtdb'),
   ]);
 
-  await downloadSwitchTDB();
+  try {
+    await downloadSwitchTDB();
+  } catch (error) {
+    logger.error(error);
+    return response
+      .status(HTTP_CODE.INTERNAL_SERVER_ERROR)
+      .json({ error: 'Failed updating Switch GameTDB' });
+  }
 
   return response.status(HTTP_CODE.OK).send('OK!');
 }

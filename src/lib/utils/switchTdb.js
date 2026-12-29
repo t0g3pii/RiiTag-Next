@@ -64,7 +64,7 @@ function parseDatabase(xml) {
       }
     } else if (gameId !== null && title !== undefined) {
       addName(titles, normalizeGameName(decodeXml(title)), gameId);
-    } else if (gameId !== null) {
+    } else if (gameId !== null && region !== undefined) {
       regions.set(
         gameId,
         region.split(',').map((entry) => entry.trim())
