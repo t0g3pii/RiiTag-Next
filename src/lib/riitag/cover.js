@@ -5,6 +5,7 @@ import { CACHE } from '@/lib/constants/filePaths';
 import { exists, saveFile } from '@/lib/utils/fileUtils';
 import logger from '@/lib/logger';
 import { getSwitchGameRegions } from '@/lib/utils/switchTdb';
+import { isPathInside } from '@/lib/utils/serverUtils';
 
 function getCoverUrl(gameConsole, coverType, region, gameId, extension) {
   return `https://art.gametdb.com/${gameConsole}/${coverType}/${region}/${gameId}.${extension}`;
@@ -166,6 +167,9 @@ async function downloadCover(
     region,
     `${gameId}.${extension}`
   );
+  if (!isPathInside(CACHE.COVER, filepath)) {
+    throw new Error(`Invalid cover path: ${gameId}`);
+  }
 
   if (await exists(filepath)) {
     return filepath;

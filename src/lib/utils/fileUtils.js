@@ -16,5 +16,6 @@ export async function saveFile(filepath, file) {
     logger.info('File saved successfully');
   } catch (error) {
     logger.error('Error saving the file:', error);
+    throw error;
   }
 }

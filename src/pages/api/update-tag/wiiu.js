@@ -32,7 +32,13 @@ async function addWiiUGame(request, response) {
   const { key, origin, game } = request.query;
   let gameTID = isBlank(request.query.gameTID) ? game : request.query.gameTID;
 
-  if (isBlank(key) || isBlank(gameTID) || gameTID.length > 255) {
+  if (
+    typeof key !== 'string' ||
+    typeof gameTID !== 'string' ||
+    isBlank(key) ||
+    isBlank(gameTID) ||
+    gameTID.length > 255
+  ) {
     return response
       .status(HTTP_CODE.BAD_REQUEST)
       .json({ error: 'Invalid data' });
@@ -94,7 +100,7 @@ async function addWiiUGame(request, response) {
 
   try {
     const updatedUser = await updateRiiTag(user, id6, gameName, gameConsole);
-    makeBanner(updatedUser);
+    makeBanner(updatedUser).catch((error) => logger.error(error));
   } catch (error) {
     logger.error(error);
     return response

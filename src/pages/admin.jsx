@@ -30,7 +30,7 @@ export const getServerSideProps = withSession(async ({ req }) => {
     },
   });
 
-  if (user.role !== 'admin') {
+  if (!user || user.role !== 'admin') {
     return {
       redirect: {
         destination: '/',

@@ -21,7 +21,12 @@ async function addWiiGame(request, response) {
   const { key } = request.query;
   const { game } = request.query;
 
-  if (isBlank(key) || isBlank(game) || game.length < 4 || game.length > 6) {
+  if (
+    typeof key !== 'string' ||
+    typeof game !== 'string' ||
+    isBlank(key) ||
+    !/^[\dA-Za-z]{4,6}$/.test(game)
+  ) {
     return response
       .status(HTTP_CODE.BAD_REQUEST)
       .json({ error: 'Invalid data' });
@@ -44,11 +49,11 @@ async function addWiiGame(request, response) {
   }
 
   const gameName = await getWiiGameName(game);
-  logger.info({ key, game, gameName }, 'Wii update request');
+  logger.info({ game, gameName }, 'Wii update request');
 
   try {
     const updatedUser = await updateRiiTag(user, game, gameName, CONSOLE.WII);
-    makeBanner(updatedUser);
+    makeBanner(updatedUser).catch((error) => logger.error(error));
   } catch (error) {
     logger.error(error);
     return response

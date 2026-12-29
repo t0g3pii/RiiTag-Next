@@ -32,7 +32,7 @@ function UserMenu() {
     return null;
   }
 
-  if (isError || user === null || isBlank(user.username)) {
+  if (isError || !user || isBlank(user.username)) {
     return (
       <form method="POST" action="/api/auth/login/discord">
         <Button variant="success" size="md" type="submit">
