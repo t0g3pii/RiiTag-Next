@@ -7,8 +7,7 @@ function AppFooter() {
     <Container fluid className="mt-auto py-2 bg-secondary">
       <Row>
         <Col className="text-muted text-start">
-          &copy; RiiConnect24 2020 - {new Date().getFullYear()}
-          &nbsp;
+          &copy;{' '}
           <a
             className="text-muted"
             href="https://rc24.xyz"
@@ -17,7 +16,7 @@ function AppFooter() {
           >
             RiiConnect24
           </a>{' '}
-          -{' '}
+          2020 - {new Date().getFullYear()} -{' '}
           <Link href="/credits" className="text-muted">
             Credits
           </Link>{' '}
