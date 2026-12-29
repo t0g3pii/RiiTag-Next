@@ -50,7 +50,7 @@ function FriendPage({ about }) {
             </Row>
             <Row className="mt-3">
                 <Col>
-                    <Table striped bordered hover variant="dark" style={{textAlign: "center"}}>
+                    <Table striped bordered hover style={{textAlign: "center"}}>
                         <thead>
                             <tr>
                                 <th>Discord</th>

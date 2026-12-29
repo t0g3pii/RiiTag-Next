@@ -1,0 +1,36 @@
+.logo-light,
+[data-bs-theme="light"] .logo-dark {
+  display: none !important;
+}
+
+[data-bs-theme="light"] {
+  .logo-light {
+    display: inline-block !important;
+  }
+
+  // Components ask for dark surfaces with bg="secondary" or bg="dark"
+  .bg-secondary {
+    background-color: $gray-200 !important;
+  }
+
+  .bg-dark {
+    background-color: var(--bs-body-bg) !important;
+  }
+
+  .card.text-white,
+  .card.text-light {
+    color: var(--bs-body-color) !important;
+  }
+
+  .bg-secondary .text-muted a {
+    color: $gray-700;
+  }
+
+  .btn-light {
+    @include button-variant($gray-400, $gray-400);
+  }
+
+  .btn-outline-light {
+    @include button-outline-variant($gray-800);
+  }
+}

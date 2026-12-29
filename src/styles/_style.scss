@@ -1,8 +1,8 @@
 html,
 body {
   height: 100%;
-  background-color: $dark;
-  color: $light;
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
 }
 
 #__next {
@@ -26,6 +26,10 @@ img:hover {
 }
 
 .nav-pills .nav-link {
+  color: var(--bs-body-color);
+}
+
+.nav-pills .nav-link.active {
   color: #fff;
 }
 
@@ -37,10 +41,10 @@ img:hover {
 }
 
 .modal-content {
-  background-color: $dark;
+  background-color: var(--bs-body-bg);
 }
 
 .modal-header,
 .modal-footer {
-  border-color: $gray-700;
+  border-color: var(--bs-border-color);
 }

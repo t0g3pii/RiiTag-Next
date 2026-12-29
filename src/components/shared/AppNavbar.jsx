@@ -2,6 +2,7 @@ import { Container, Nav, Navbar } from 'react-bootstrap';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import UserMenu from '@/components/shared/UserMenu';
+import ThemeMenu from '@/components/shared/ThemeMenu';
 
 function AppNavbar() {
   const router = useRouter();
@@ -12,16 +13,22 @@ function AppNavbar() {
       collapseOnSelect
       expand="lg"
       bg="secondary"
-      variant="dark"
     >
       <Container fluid>
         <Link href="/" passHref>
           <Navbar.Brand>
             <img
               alt="RiiTag Logo"
-              className="d-inline-block align-text-top no-shadow"
+              className="d-inline-block align-text-top no-shadow logo-dark"
               height={46}
               src="/logo.svg"
+              width={128}
+            />
+            <img
+              alt="RiiTag Logo"
+              className="d-inline-block align-text-top no-shadow logo-light"
+              height={46}
+              src="/logo-light.svg"
               width={128}
             />
           </Navbar.Brand>
@@ -44,6 +51,7 @@ function AppNavbar() {
             </Link>
           </Nav>
           <Nav className="ms-auto">
+            <ThemeMenu />
             <UserMenu />
           </Nav>
         </Navbar.Collapse>
