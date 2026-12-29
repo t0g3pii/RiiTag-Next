@@ -4,11 +4,23 @@ import prisma from '@/lib/db';
 import ENV from '@/lib/constants/environmentVariables';
 import { getGameRegion } from '@/lib/riitag/cover';
 
+import { isBlank } from '@/lib/utils/utils';
+
 async function getUserByUsername(request, response) {
   const { username } = request.query;
+  if (typeof username !== 'string' || isBlank(username)) {
+    return response
+      .status(HTTP_CODE.BAD_REQUEST)
+      .send({ error: 'Invalid username' });
+  }
   const user = await prisma.user.findUnique({
     where: {
-      username: username.toString(),
+      username,
+    },
+    select: {
+      id: true,
+      username: true,
+      name_on_riitag: true,
     },
   });
 

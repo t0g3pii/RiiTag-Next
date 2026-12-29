@@ -27,7 +27,12 @@ function getCoverType(gameConsole) {
 async function cover(request, response) {
   const { gameConsole, titleID } = request.query;
 
-  if (titleID.length < 4 || !validConsoles.has(gameConsole)) {
+  if (
+    typeof gameConsole !== 'string' ||
+    typeof titleID !== 'string' ||
+    !/^[\dA-Za-z]{4,16}$/.test(titleID) ||
+    !validConsoles.has(gameConsole)
+  ) {
     return response
       .status(HTTP_CODE.BAD_REQUEST)
       .send({ error: 'Invalid data' });

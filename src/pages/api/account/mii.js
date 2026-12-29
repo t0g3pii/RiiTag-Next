@@ -68,6 +68,11 @@ async function updateMii(request, response) {
       break;
     }
     case MII_TYPE.CMOC: {
+      if (isBlank(cmocEntryNo)) {
+        return response
+          .status(HTTP_CODE.BAD_REQUEST)
+          .send({ error: 'Invalid data' });
+      }
       try {
         const miiHexData = await getMiiHexDataFromCMOC(cmocEntryNo);
         user = await prisma.user.update({

@@ -16,7 +16,7 @@ const rateLimit = (options) => {
         tokenCount[0] += 1;
 
         const currentUsage = tokenCount[0];
-        const isRateLimited = currentUsage >= Number.parseInt(limit, 10);
+        const isRateLimited = currentUsage > Number.parseInt(limit, 10);
         response.setHeader('X-RateLimit-Limit', limit);
         response.setHeader(
           'X-RateLimit-Remaining',
