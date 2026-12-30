@@ -8,7 +8,7 @@ import { userIsAdmin } from '@/lib/utils/databaseUtils';
 const validPaths = Object.freeze(['about', 'privacy-policy', 'tos']);
 
 async function updateText(request, response) {
-  const { text, path } = request.body;
+  const { text, path } = request.body ?? {};
   const username = request.session?.username;
 
   if (!username) {

@@ -18,9 +18,11 @@
     "prod:migrate": "dotenv -e .env.production.local prisma migrate deploy",
     "prod:build": "next build",
     "prod:start": "next start",
+    "test:e2e": "playwright test",
     "global:check-dependencies": "npm-check --skip-unused"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.10.1",
     "@types/prop-types": "^15.7.15",
     "@types/react": "^19.2.7",
@@ -75,7 +77,8 @@
     "safe-json-stringify": "1.2.0",
     "swr": "2.0.0",
     "twitter-lite": "1.1.0",
-    "xml2js": "^0.6.2"
+    "xml2js": "^0.6.2",
+    "xss": "^1.0.17"
   },
   "browserslist": [
     "defaults",

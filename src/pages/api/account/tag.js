@@ -7,6 +7,7 @@ import { isValidOverlay } from '@/lib/constants/forms/overlays';
 import { isValidFlag } from '@/lib/constants/forms/flags';
 import { isValidCoin } from '@/lib/constants/forms/coins';
 import { isValidFont } from '@/lib/constants/forms/fonts';
+import { isValidBackground } from '@/lib/constants/forms/backgrounds';
 import logger from '@/lib/logger';
 import prisma from '@/lib/db';
 import { makeBanner } from '@/lib/riitag/banner';
@@ -24,7 +25,7 @@ async function updateTagSettings(request, response) {
     flag,
     coin,
     font,
-  } = request.body;
+  } = request.body ?? {};
   const username = request.session?.username;
 
   if (!username) {
@@ -34,18 +35,22 @@ async function updateTagSettings(request, response) {
   }
 
   if (
+    typeof nameOnRiiTag !== 'string' ||
+    (comment !== null && comment !== undefined && typeof comment !== 'string') ||
     isBlank(nameOnRiiTag) ||
     isBlank(coverRegion) ||
     isBlank(coverType) ||
     isBlank(overlay) ||
+    isBlank(background) ||
     isBlank(flag) ||
     isBlank(coin) ||
     isBlank(font) ||
     nameOnRiiTag.length > 20 ||
-    comment.length > 50 ||
+    (comment && comment.length > 50) ||
     !isValidCoverType(coverType) ||
     !isValidCoverRegion(coverRegion) ||
     !isValidOverlay(overlay) ||
+    !isValidBackground(background, username) ||
     !isValidFlag(flag) ||
     !isValidCoin(coin) ||
     !isValidFont(font) ||

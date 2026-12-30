@@ -1,21 +1,24 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import prisma from '@/lib/db';
 import { DATA } from '@/lib/constants/filePaths';
 import { exists } from '@/lib/utils/fileUtils';
-import { getSwitchGameIds, getSwitchGameRegions } from '@/lib/utils/switchTdb';
-
-const removePunctuation = key => key.replace(/[^\s\w]/g, '').replace(/™/g, ''); // Remove punctuation from key
+import { getSwitchGameIds, getSwitchGameRegions, normalizeGameName } from '@/lib/utils/switchTdb';
 
 function findSimilarKeys(targetKey, keys) {
-  const targetKeyWithoutPunctuation = removePunctuation(targetKey.toLowerCase());
-
-  return keys.filter(key => {
-    const keyWithoutPunctuation = removePunctuation(key.toLowerCase());
-    return keyWithoutPunctuation === targetKeyWithoutPunctuation;
-  });
+  const normalizedTarget = normalizeGameName(targetKey);
+  // Nothing but punctuation would match all other names like that
+  if (normalizedTarget === '') {
+    return [];
+  }
+  return keys.filter((key) => normalizeGameName(key) === normalizedTarget);
 }
+
+// Names come from the request, and "constructor" isn't a game
+const getOwn = (object, key) =>
+  Object.hasOwn(object, key) ? object[key] : undefined;
 
 export async function getGameNameFromTitlesTxt(txtname, gameId) {
   const filepath = path.resolve(DATA.GAMETDB, txtname);
@@ -119,7 +122,7 @@ export async function get3DSGameIdByNameAndRegion(gameName, region) {
     await fs.promises.readFile(path.resolve(DATA.IDS, 'citra.json'), 'utf8')
   );
 
-  let foundIds = threeds_ids[gameName];
+  let foundIds = getOwn(threeds_ids, gameName);
 
   if (!foundIds) {
     foundIds = getSimilarKeys(threeds_ids, gameName, Object.keys(threeds_ids));
@@ -188,7 +191,7 @@ export async function getWiiUGameIdByNameAndRegion(gameName, region) {
     await fs.promises.readFile(path.resolve(DATA.IDS, 'cemu.json'), 'utf8')
   );
 
-  const gameRegionsArray = ids[gameName];
+  const gameRegionsArray = getOwn(ids, gameName);
   if (!gameRegionsArray) {
     return null;
   }
@@ -206,24 +209,18 @@ export async function getWiiUGameIdByNameAndRegion(gameName, region) {
     return null;
   }
 
-  const europe = ['FR', 'DE', 'ES', 'IT', 'NL', 'KO', 'TW'];
-
-  // Europe
-  if (europe.includes(region) && gameRegions.EUR) {
-    return gameRegions.EUR;
+  // The user's own release, or else any other: it's still the same game
+  const { USA, EUR, JPN } = gameRegions;
+  if (region === 'JP') {
+    return JPN ?? USA ?? EUR;
   }
-
-  // Japan
-  if (region === 'JP' && gameRegions.JPN) {
-    return gameRegions.JPN;
+  if (['US', 'CA', 'MX', 'EN'].includes(region)) {
+    return USA ?? EUR ?? JPN;
   }
-
-  // USA and Fallback
-  return gameRegions.USA ?? null;
+  return EUR ?? USA ?? JPN;
 }
 
-export async function updateRiiTag(user, gameId, gameName, gameConsole) {
-  gameId = gameId.toUpperCase();
+async function saveUpdate(user, gameId, gameName, gameConsole) {
 
   const [, updatedUser] = await prisma.$transaction([
     prisma.game.upsert({
@@ -244,7 +241,8 @@ export async function updateRiiTag(user, gameId, gameName, gameConsole) {
         },
       },
       update: {
-        name: gameName,
+        // Keep the name we have if the GameTDB files are missing
+        name: gameName ?? undefined,
         playcount: {
           increment: 1,
         },
@@ -267,4 +265,32 @@ export async function updateRiiTag(user, gameId, gameName, gameConsole) {
     }),
   ]);
   return updatedUser;
+}
+
+// Several users who play the same game at the same time: P2002 is "already
+// exists", P2034 a deadlock. MariaDB also has "record has changed", which Prisma
+// has no code for. All of them are gone on the next try.
+const isConflict = (error) =>
+  ['P2002', 'P2034'].includes(error.code) ||
+  /code: (?:1020|1205|1213)\b/.test(error.message);
+const MAX_TRIES = 8;
+
+export async function updateRiiTag(user, gameId, gameName, gameConsole) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      return await saveUpdate(
+        user,
+        gameId.toUpperCase(),
+        gameName,
+        gameConsole
+      );
+    } catch (error) {
+      if (!isConflict(error) || attempt === MAX_TRIES) {
+        throw error;
+      }
+      // eslint-disable-next-line no-await-in-loop
+      await sleep(Math.random() * 50 * attempt);
+    }
+  }
 }

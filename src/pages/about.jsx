@@ -5,6 +5,7 @@ import ENV from '@/lib/constants/environmentVariables';
 import styles from '@/styles/modules/editor-text.module.scss';
 import prisma from '@/lib/db';
 import { isBlank } from '@/lib/utils/utils';
+import { sanitizeHtml } from '@/lib/utils/sanitizeHtml';
 
 export async function getStaticProps() {
   const about = await prisma.sys.findUnique({
@@ -17,7 +18,7 @@ export async function getStaticProps() {
     props: {
       about: isBlank(about?.value)
         ? '<i>No about text defined...</i>'
-        : about.value,
+        : sanitizeHtml(about.value),
     },
     revalidate: 1,
   };

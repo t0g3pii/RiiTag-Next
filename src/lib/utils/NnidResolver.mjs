@@ -102,7 +102,7 @@ export default class NnidResolver {
    */
   static async miiFromPid(/** @type {string} */ pid,
     /** @type {string} */ base = NnidResolver.baseUrl) {
-    const body = await NnidResolver._get(`${base}/miis?pids=${pid}`);
+    const body = await NnidResolver._get(`${base}/miis?pids=${encodeURIComponent(pid)}`);
 
     const miiData = NnidResolver._extractXmlTag(body, 'data');
     if (!miiData) { // For a non-existent user, we should instead see 404.

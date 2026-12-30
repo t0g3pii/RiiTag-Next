@@ -6,6 +6,9 @@ ExecStart=node ./node_modules/.bin/next start -p 20010
 Restart=always
 User=riitag
 Group=riitag
+# Its own /tmp, where nobody else on the server can put files
+PrivateTmp=true
+NoNewPrivileges=true
 Environment=NODE_ENV=production
 # Following line is optional, but needed when riitag is a system user
 # w/o a home directory
