@@ -3,9 +3,12 @@ import { ncWithSession } from '@/lib/routing';
 import ENV from '@/lib/constants/environmentVariables';
 import logger from '@/lib/logger';
 import { getRandKeyByUsername } from '@/lib/utils/databaseUtils';
+import { escapeXml } from '@/lib/utils/utils';
 
 const createTagXML = (key) =>
-  `<?xml version="1.0" encoding="UTF-8"?><Tag URL="${ENV.BASE_URL}/wii?game={ID6}&amp;key={KEY}" Key="${key}"/>`;
+  `<?xml version="1.0" encoding="UTF-8"?><Tag URL="${escapeXml(
+    ENV.BASE_URL
+  )}/wii?game={ID6}&amp;key={KEY}" Key="${escapeXml(key)}"/>`;
 
 async function wiinnertag(request, response) {
   const username = request.session?.username;
@@ -16,6 +19,11 @@ async function wiinnertag(request, response) {
 
   try {
     const user = await getRandKeyByUsername(username);
+    if (!user) {
+      return response
+        .status(HTTP_CODE.UNAUTHORIZED)
+        .json({ error: 'Unauthorized' });
+    }
 
     response.setHeader('Content-Type', 'application/xml');
     return response.status(HTTP_CODE.OK).send(createTagXML(user.randkey));

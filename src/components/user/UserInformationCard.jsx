@@ -12,6 +12,10 @@ import { FONTS } from '@/lib/constants/forms/fonts';
 import { COVER_REGIONS } from '@/lib/constants/forms/coverRegions';
 import { COVER_TYPES } from '@/lib/constants/forms/coverTypes';
 
+// Old accounts can have settings which are no longer on the list
+const getLabel = (options, value) =>
+  options.find((option) => option.value === value)?.label ?? value;
+
 function UserInformationCard({ user, isLoggedIn }) {
   return (
     <Card className="mb-3" bg="secondary" text="white">
@@ -24,38 +28,30 @@ function UserInformationCard({ user, isLoggedIn }) {
           {dayjs(user.created_at).format(DATE_FORMAT) === "4th August 2022" ? ("") : (<li><strong>Registered:</strong>{' '} {dayjs(user.created_at).format(DATE_FORMAT)}</li>)}
           <li>
             <strong>Overlay:</strong>{' '}
-            {OVERLAYS.find((overlay) => overlay.value === user.overlay).label}
+            {getLabel(OVERLAYS, user.overlay)}
           </li>
           <li>
             <strong>Background:</strong> {user.background}
           </li>
           <li>
             <strong>Coin:</strong>{' '}
-            {COINS.find((coin) => coin.value === user.coin).label}
+            {getLabel(COINS, user.coin)}
           </li>
           <li>
             <strong>Flag:</strong>{' '}
-            {FLAGS.find((flag) => flag.value === user.flag).label}
+            {getLabel(FLAGS, user.flag)}
           </li>
           <li>
             <strong>Font:</strong>{' '}
-            {FONTS.find((font) => font.value === user.font).label}
+            {getLabel(FONTS, user.font)}
           </li>
           <li>
             <strong>Cover Region:</strong>{' '}
-            {
-              COVER_REGIONS.find(
-                (cover_region) => cover_region.value === user.cover_region
-              ).label
-            }
+            {getLabel(COVER_REGIONS, user.cover_region)}
           </li>
           <li>
             <strong>Cover Type:</strong>{' '}
-            {
-              COVER_TYPES.find(
-                (cover_type) => cover_type.value === user.cover_type
-              ).label
-            }
+            {getLabel(COVER_TYPES, user.cover_type)}
           </li>
         </ul>
         {isLoggedIn && (

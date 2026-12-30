@@ -19,10 +19,16 @@ function GameLeaderboardCard({ game, position }) {
         </Card.Body>
         <Card.Footer>
           Played <strong>{game.playcount}</strong>{' '}
-          {game.playcount === 1 ? 'time' : 'times'} since{' '}
-          {dayjs(game.first_played).format(DATE_FORMAT)}
-          <br />
-          Last played on {dayjs(game.last_played).format(DATE_FORMAT)}
+          {game.playcount === 1 ? 'time' : 'times'}
+          {/* The players may have deleted their accounts */}
+          {game.first_played && (
+            <>
+              {' '}
+              since {dayjs(game.first_played).format(DATE_FORMAT)}
+              <br />
+              Last played on {dayjs(game.last_played).format(DATE_FORMAT)}
+            </>
+          )}
         </Card.Footer>
       </Card>
     </Col>

@@ -1,6 +1,14 @@
 import PropTypes from 'prop-types';
 import { Col, Form, Row } from 'react-bootstrap';
 
+const MII_FILE_TYPES = [
+  '.jpg,.jpeg,.png', // QR codes
+  '.mae,.mii,.rcd,.rsd,.miigx', // Wii
+  '.3dsmii,.cfcd,.cfsd,.ffsd', // 3DS and Wii U
+  '.charinfo,.ufsd,.nfcd,.nfsd', // Switch
+  '.mnms', // Mii Studio
+].join(',');
+
 function MiiUploadForm({ setFieldValue, error, values, errors }) {
   const handleFileChange = (event) => {
     setFieldValue('file', event.currentTarget.files[0]);
@@ -51,7 +59,7 @@ function MiiUploadForm({ setFieldValue, error, values, errors }) {
               type="radio"
               id="upload-method-qr-or-file"
               name="uploadMethod"
-              label="Scan/Upload Mii QR Code or MAE file"
+              label="Upload Mii QR Code or Mii file"
               value="qr_or_file"
               checked={values.uploadMethod === 'qr_or_file'}
               onChange={(event) =>
@@ -83,7 +91,7 @@ function MiiUploadForm({ setFieldValue, error, values, errors }) {
 
       {values.uploadMethod === 'pnid' && (
         <Form.Group controlId="pnid" className="mb-3">
-          <Form.Label>Nintendo Account ID (PNID)</Form.Label>
+          <Form.Label>Pretendo Network ID (PNID)</Form.Label>
           <Form.Control
             type="text"
             name="pnid"
@@ -137,7 +145,7 @@ function MiiUploadForm({ setFieldValue, error, values, errors }) {
         <Form.Group controlId="miiFile" className="mb-3">
           <Form.Label>Upload your Mii binary file or QR code.</Form.Label>
           <Form.Control
-            accept=".jpg,.mae"
+            accept={MII_FILE_TYPES}
             name="file"
             type="file"
             isInvalid={!!error}
@@ -147,9 +155,9 @@ function MiiUploadForm({ setFieldValue, error, values, errors }) {
             {error}
           </Form.Control.Feedback>
           <Form.Text>
-            Some QR codes may not be supported. Known working codes are from
-            3DS, Wii U, Miitomo, Tomodachi Life and Miitopia (.jpg). Known
-            working binary files are in Wii format (.mae).
+            QR codes can come from 3DS, Wii U, Switch 2, Tomodachi Life and
+            Miitopia (.jpg or .png). Mii files can be in Wii, 3DS, Wii U, Switch
+            or Mii Studio format.
           </Form.Text>
         </Form.Group>
       )}

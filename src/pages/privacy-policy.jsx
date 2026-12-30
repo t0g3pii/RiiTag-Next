@@ -5,6 +5,7 @@ import prisma from '@/lib/db';
 import styles from '@/styles/modules/editor-text.module.scss';
 import ENV from '@/lib/constants/environmentVariables';
 import { isBlank } from '@/lib/utils/utils';
+import { sanitizeHtml } from '@/lib/utils/sanitizeHtml';
 
 export async function getStaticProps() {
   const privacyPolicy = await prisma.sys.findUnique({
@@ -17,7 +18,7 @@ export async function getStaticProps() {
     props: {
       privacyPolicy: isBlank(privacyPolicy?.value)
         ? '<i>No Privacy Policy defined...</i>'
-        : privacyPolicy.value,
+        : sanitizeHtml(privacyPolicy.value),
     },
     revalidate: 1,
   };

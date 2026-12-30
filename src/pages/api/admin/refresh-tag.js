@@ -6,7 +6,7 @@ import logger from '@/lib/logger';
 import { ncWithSession } from '@/lib/routing';
 
 async function refreshTag(request, response) {
-  const { username } = request.body;
+  const { username } = request.body ?? {};
   const actionUser = request.session?.username;
 
   if (!actionUser) {
