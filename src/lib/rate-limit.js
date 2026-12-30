@@ -1,7 +1,7 @@
-import LRU from 'lru-cache';
+import { LRUCache } from 'lru-cache';
 
 const rateLimit = (options) => {
-  const tokenCache = new LRU({
+  const tokenCache = new LRUCache({
     max: Number.parseInt(options.uniqueTokenPerInterval || 500, 10),
     ttl: Number.parseInt(options.interval || 60_000, 10),
   });
@@ -16,14 +16,13 @@ const rateLimit = (options) => {
         tokenCount[0] += 1;
 
         const currentUsage = tokenCount[0];
-        const isRateLimited = currentUsage >= Number.parseInt(limit, 10);
+        const isRateLimited = currentUsage > Number.parseInt(limit, 10);
         response.setHeader('X-RateLimit-Limit', limit);
         response.setHeader(
           'X-RateLimit-Remaining',
           isRateLimited ? 0 : limit - currentUsage
         );
 
-        // eslint-disable-next-line no-promise-executor-return
         return isRateLimited ? reject() : resolve();
       }),
   };

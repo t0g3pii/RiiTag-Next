@@ -1,6 +1,6 @@
 import { Col, Container, Row } from 'react-bootstrap';
 import PropTypes from 'prop-types';
-import { NextSeo } from 'next-seo';
+import { NextSeo } from '@/components/shared/Seo';
 import { withSession } from '@/lib/iron-session';
 import prisma from '@/lib/db';
 import GeneralAdministrationCard from '@/components/admin/GeneralAdministrationCard';
@@ -30,7 +30,7 @@ export const getServerSideProps = withSession(async ({ req }) => {
     },
   });
 
-  if (user.role !== 'admin') {
+  if (!user || user.role !== 'admin') {
     return {
       redirect: {
         destination: '/',

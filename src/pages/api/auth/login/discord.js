@@ -1,5 +1,7 @@
+import crypto from 'node:crypto';
 import { ncWithSession } from '@/lib/routing';
-import { generateRandomKey, isBlank } from '@/lib/utils/utils';
+import { isBlank } from '@/lib/utils/utils';
+import { generateRandomKey } from '@/lib/utils/serverUtils';
 import { LOGIN_ERROR_URI } from '@/lib/utils/oAuthUtils';
 import logger from '@/lib/logger';
 import prisma from '@/lib/db';
@@ -11,12 +13,17 @@ const BASE_URL = 'https://discord.com/api';
 const REDIRECT_URI = `${ENV.BASE_URL}/api/auth/login/discord`;
 
 async function generateAuthorizeUrl(request, response) {
+  const state = crypto.randomBytes(32).toString('hex');
+  request.session.oauthState = state;
+  await request.session.save();
+
   const authUri = new URL(`${BASE_URL}/oauth2/authorize`);
   authUri.searchParams.set('client_id', ENV.DISCORD_CLIENT_ID);
   authUri.searchParams.set('redirect_uri', REDIRECT_URI);
   authUri.searchParams.set('prompt', 'none');
   authUri.searchParams.set('response_type', 'code');
   authUri.searchParams.set('scope', 'identify');
+  authUri.searchParams.set('state', state);
 
   return response.redirect(HTTP_CODE.FOUND, authUri.toString());
 }
@@ -30,6 +37,7 @@ async function exchangeCode(code) {
   formData.set('redirect_uri', REDIRECT_URI);
 
   const response = await fetch(new URL(`${BASE_URL}/oauth2/token`).toString(), {
+    signal: AbortSignal.timeout(15_000),
     method: 'POST',
     headers: new Headers({
       'Content-Type': 'application/x-www-form-urlencoded',
@@ -45,6 +53,7 @@ async function exchangeCode(code) {
 
 async function getAuthorizationInformation(accessToken) {
   const response = await fetch(new URL(`${BASE_URL}/oauth2/@me`).toString(), {
+    signal: AbortSignal.timeout(15_000),
     method: 'GET',
     headers: new Headers({
       Authorization: `Bearer ${accessToken}`,
@@ -73,9 +82,24 @@ function getAvatarUrl(authInfo) {
 }
 
 async function oAuthCallback(request, response) {
-  const { code } = request.query;
+  const { code, state } = request.query;
+  const expectedState = request.session?.oauthState;
 
-  if (isBlank(code)) {
+  if (request.session) {
+    delete request.session.oauthState;
+    await request.session.save();
+  }
+
+  if (isBlank(code) || typeof state !== 'string' || typeof expectedState !== 'string') {
+    return response.redirect(LOGIN_ERROR_URI);
+  }
+
+  const stateBuffer = Buffer.from(state);
+  const expectedBuffer = Buffer.from(expectedState);
+  if (
+    stateBuffer.length !== expectedBuffer.length ||
+    !crypto.timingSafeEqual(stateBuffer, expectedBuffer)
+  ) {
     return response.redirect(LOGIN_ERROR_URI);
   }
 
@@ -147,4 +171,4 @@ async function oAuthCallback(request, response) {
 
 const handler = ncWithSession().get(oAuthCallback).post(generateAuthorizeUrl);
 
-export default handler;
+export default handler.handler();

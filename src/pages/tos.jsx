@@ -1,10 +1,11 @@
 import PropTypes from 'prop-types';
 import { Col, Container, Row } from 'react-bootstrap';
-import { NextSeo } from 'next-seo';
+import { NextSeo } from '@/components/shared/Seo';
 import prisma from '@/lib/db';
 import styles from '@/styles/modules/editor-text.module.scss';
 import ENV from '@/lib/constants/environmentVariables';
 import { isBlank } from '@/lib/utils/utils';
+import { sanitizeHtml } from '@/lib/utils/sanitizeHtml';
 
 export async function getStaticProps() {
   const tos = await prisma.sys.findUnique({
@@ -15,7 +16,9 @@ export async function getStaticProps() {
 
   return {
     props: {
-      tos: isBlank(tos?.value) ? '<i>No TOS defined...</i>' : tos.value,
+      tos: isBlank(tos?.value)
+        ? '<i>No TOS defined...</i>'
+        : sanitizeHtml(tos.value),
     },
     revalidate: 1,
   };

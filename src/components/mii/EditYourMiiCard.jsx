@@ -53,15 +53,8 @@ function EditYourMiiCard({ miiInfo, loadedAt }) {
                 case 'qr_or_file': {
                   if (values.file === null) {
                     errors.file = 'Please choose a file.';
-                  } else if (values.file.type !== 'image/jpeg') {
-                    if (
-                      !isBlank(values.file.type) ||
-                      !values.file.name.endsWith('.mae')
-                    ) {
-                      errors.file = 'This file is not supported.';
-                    } else if (values.file.size !== 74) {
-                      errors.file = 'File is too big.';
-                    }
+                  } else if (values.file.size > 1_048_576) {
+                    errors.file = 'File is too big.';
                   }
                   break;
                 }

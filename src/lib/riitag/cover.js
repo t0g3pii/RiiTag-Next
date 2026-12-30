@@ -5,6 +5,7 @@ import { CACHE } from '@/lib/constants/filePaths';
 import { exists, saveFile } from '@/lib/utils/fileUtils';
 import logger from '@/lib/logger';
 import { getSwitchGameRegions } from '@/lib/utils/switchTdb';
+import { isPathInside } from '@/lib/utils/serverUtils';
 
 function getCoverUrl(gameConsole, coverType, region, gameId, extension) {
   return `https://art.gametdb.com/${gameConsole}/${coverType}/${region}/${gameId}.${extension}`;
@@ -148,7 +149,16 @@ const COUNTRY_REGIONS = Object.freeze({
 // Remember covers that don't exist, so that we don't ask GameTDB
 // for them again on every single tag update
 const MISSING_COVER_TTL = 6 * 60 * 60 * 1000; // 6 hours
+const MAX_MISSING_COVERS = 10_000;
 const missingCovers = new Map();
+
+function rememberMissingCover(url) {
+  if (missingCovers.size >= MAX_MISSING_COVERS) {
+    // A Map keeps insertion order, so this is the oldest one
+    missingCovers.delete(missingCovers.keys().next().value);
+  }
+  missingCovers.set(url, Date.now() + MISSING_COVER_TTL);
+}
 
 // Downloads a given cover - doesn't handle fallbacks!
 async function downloadCover(
@@ -156,7 +166,7 @@ async function downloadCover(
   coverType,
   region,
   gameId,
-  cacheOnly = false
+  { cacheOnly, canDownload }
 ) {
   const extension = getExtension(coverType, gameConsole);
   const filepath = path.resolve(
@@ -166,6 +176,9 @@ async function downloadCover(
     region,
     `${gameId}.${extension}`
   );
+  if (!isPathInside(CACHE.COVER, filepath)) {
+    throw new Error(`Invalid cover path: ${gameId}`);
+  }
 
   if (await exists(filepath)) {
     return filepath;
@@ -180,10 +193,16 @@ async function downloadCover(
     throw new Error(`Cover is not cached and GameTDB is unreachable: ${url}`);
   }
 
+  if (!canDownload()) {
+    const error = new Error(`Too many cover downloads: ${url}`);
+    error.isLimited = true;
+    throw error;
+  }
+
   logger.info(`Downloading cover ${url}`);
   let response;
   try {
-    response = await fetch(url);
+    response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
   } catch (error) {
     error.isUnreachable = true;
     throw error;
@@ -191,7 +210,7 @@ async function downloadCover(
 
   if (!response.ok) {
     if (response.status === 404) {
-      missingCovers.set(url, Date.now() + MISSING_COVER_TTL);
+      rememberMissingCover(url);
     }
     throw new Error(
       `Image download failed, got HTTP error ${response.status} from GameTDB: ${url}`
@@ -223,7 +242,13 @@ function getRegionCandidates(gameConsole, gameId, gameRegion, userRegion) {
 }
 
 // Handles cover fallbacks
-export async function getCover(gameConsole, coverType, gameId, region) {
+export async function getCover(
+  gameConsole,
+  coverType,
+  gameId,
+  region,
+  canDownload = () => true
+) {
   if (gameConsole === CONSOLE.THREEDS || gameConsole === CONSOLE.SWITCH) {
     if (coverType === COVER_TYPE.COVER_3D) {
       // 3DS and Switch have no 'cover3D'; it's named 'box' instead
@@ -247,19 +272,19 @@ export async function getCover(gameConsole, coverType, gameId, region) {
   for (const candidate of candidates) {
     try {
       // One after another: only ask for the next region if this one is missing
-      // eslint-disable-next-line no-await-in-loop
       return await downloadCover(
         gameConsole,
         coverType,
         candidate,
         gameId,
-        cacheOnly
+        { cacheOnly, canDownload }
       );
     } catch (error) {
       logger.debug(`Cover DL: ${error.message}`);
-      lastError = error;
+      lastError = lastError?.isLimited ? lastError : error;
       // Don't run into a timeout for every region if GameTDB is down
-      cacheOnly = cacheOnly || error.isUnreachable === true;
+      cacheOnly =
+        cacheOnly || error.isUnreachable === true || error.isLimited === true;
     }
   }
 

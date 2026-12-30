@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { nc } from '@/lib/routing';
+import { createBudget } from '@/lib/utils/budget';
 import HTTP_CODE from '@/lib/constants/httpStatusCodes';
 import { setFileHeaders } from '@/lib/utils/utils';
 import CONSOLE from '@/lib/constants/console';
@@ -9,6 +10,9 @@ import logger from '@/lib/logger';
 import { PUBLIC } from '@/lib/constants/filePaths';
 
 const validConsoles = new Set([CONSOLE.WII, CONSOLE.WII_U, CONSOLE.THREEDS, CONSOLE.SWITCH]);
+
+// Covers which aren't cached yet, for all visitors together
+const canDownload = createBudget(300, 60_000);
 
 function getCoverType(gameConsole) {
   if (gameConsole === CONSOLE.THREEDS || gameConsole === CONSOLE.SWITCH) {
@@ -27,7 +31,12 @@ function getCoverType(gameConsole) {
 async function cover(request, response) {
   const { gameConsole, titleID } = request.query;
 
-  if (titleID.length < 4 || !validConsoles.has(gameConsole)) {
+  if (
+    typeof gameConsole !== 'string' ||
+    typeof titleID !== 'string' ||
+    !/^[\dA-Za-z]{4,16}$/.test(titleID) ||
+    !validConsoles.has(gameConsole)
+  ) {
     return response
       .status(HTTP_CODE.BAD_REQUEST)
       .send({ error: 'Invalid data' });
@@ -55,7 +64,8 @@ async function cover(request, response) {
       gameConsole,
       getCoverType(gameConsole),
       titleID,
-      await getGameRegion(gameConsole, titleID)
+      await getGameRegion(gameConsole, titleID),
+      canDownload
     );
   } catch (error) {
     logger.error(
@@ -72,7 +82,9 @@ async function cover(request, response) {
     response.setHeader('Content-Type', 'image/png');
     setFileHeaders(response, 'nocover.png');
     return response
-      .status(HTTP_CODE.NOT_FOUND)
+      .status(
+        error.isLimited ? HTTP_CODE.TOO_MANY_REQUESTS : HTTP_CODE.NOT_FOUND
+      )
       .send(await fs.promises.readFile(PUBLIC.NOCOVER));
   }
 
@@ -91,4 +103,4 @@ async function cover(request, response) {
 
 const handler = nc().get(cover);
 
-export default handler;
+export default handler.handler();

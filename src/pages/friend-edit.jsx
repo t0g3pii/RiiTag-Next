@@ -4,7 +4,7 @@ import { Formik } from 'formik';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSave } from '@fortawesome/free-solid-svg-icons';
 import { toast } from 'react-toastify';
-import { NextSeo } from 'next-seo';
+import { NextSeo } from '@/components/shared/Seo';
 import { withSession } from '@/lib/iron-session';
 import prisma from '@/lib/db';
 import { isValidCoverRegion } from '@/lib/constants/forms/coverRegions';
@@ -49,6 +49,16 @@ export const getServerSideProps = withSession(async ({ req }) => {
       show_mii: true,
     },
   });
+
+  if (!tagInfo) {
+    req.session.destroy();
+    return {
+      redirect: {
+        destination: '/',
+        permanent: false,
+      },
+    };
+  }
 
   return { props: { tagInfo } };
 });
@@ -151,7 +161,14 @@ function FriendEditPage({ tagInfo }) {
         setSubmitting(false);
       }}
     >
-      {({ values, errors, handleChange, handleSubmit, isSubmitting }) => (
+      {({
+        values,
+        errors,
+        handleChange,
+        handleSubmit,
+        isSubmitting,
+        setFieldValue,
+      }) => (
         <Form noValidate onSubmit={handleSubmit}>
           <Container>
             <NextSeo
@@ -192,6 +209,7 @@ function FriendEditPage({ tagInfo }) {
                   values={values}
                   errors={errors}
                   handleChange={handleChange}
+                  setFieldValue={setFieldValue}
                   username={tagInfo.username}
                 />
               </Col>

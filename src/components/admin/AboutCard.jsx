@@ -2,16 +2,19 @@ import PropTypes from 'prop-types';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Button, Card } from 'react-bootstrap';
-import Link from '@tiptap/extension-link';
 import { toast } from 'react-toastify';
 import EditorMenuBar from '@/components/shared/EditorMenuBar';
 
 function AboutCard({ about }) {
   const editor = useEditor({
+    // The page is also rendered on the server, and the toolbar shows the state
+    immediatelyRender: false,
+    shouldRerenderOnTransaction: true,
     extensions: [
-      StarterKit,
-      Link.configure({
-        openOnClick: false,
+      StarterKit.configure({
+        link: { openOnClick: false },
+        underline: false,
+        trailingNode: false,
       }),
     ],
     content: about,

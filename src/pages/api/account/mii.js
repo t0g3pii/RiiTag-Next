@@ -26,7 +26,7 @@ async function updateMii(request, response) {
     nnid,
     pnid,
     miiDataOrUrl,
-  } = request.body;
+  } = request.body ?? {};
   const username = request.session?.username;
 
   if (!username) {
@@ -68,6 +68,11 @@ async function updateMii(request, response) {
       break;
     }
     case MII_TYPE.CMOC: {
+      if (isBlank(cmocEntryNo)) {
+        return response
+          .status(HTTP_CODE.BAD_REQUEST)
+          .send({ error: 'Invalid data' });
+      }
       try {
         const miiHexData = await getMiiHexDataFromCMOC(cmocEntryNo);
         user = await prisma.user.update({
@@ -133,6 +138,8 @@ async function updateMii(request, response) {
           }
         }
 
+        // Before anything is saved: what the renderer can't draw isn't a Mii
+        const miiImage = await getMiiFromHexData(miiHexData);
         user = await prisma.user.update({
           where: {
             username,
@@ -142,16 +149,10 @@ async function updateMii(request, response) {
             mii_data: miiHexData,
           },
         });
-
-        // Direkt nach dem Speichern das gerenderte Mii aktualisieren,
-        // damit die Vorschau sofort das neue Bild zeigt.
-        try {
-          const filepath = path.resolve(CACHE.MIIS, `${user.username}.png`);
-          const miiImage = await getMiiFromHexData(miiHexData);
-          await saveFile(filepath, miiImage);
-        } catch (renderError) {
-          logger.error(renderError);
-        }
+        await saveFile(
+          path.resolve(CACHE.MIIS, `${user.username}.png`),
+          miiImage
+        );
       } catch (error) {
         logger.error(error);
         return response
@@ -181,4 +182,4 @@ async function updateMii(request, response) {
 
 const handler = ncWithSession().post(updateMii);
 
-export default handler;
+export default handler.handler();

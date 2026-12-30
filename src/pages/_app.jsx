@@ -3,15 +3,13 @@ import PropTypes from 'prop-types';
 import { SWRConfig } from 'swr';
 import { ToastContainer } from 'react-toastify';
 import NextNProgress from 'nextjs-progressbar';
-import { DefaultSeo } from 'next-seo';
-import { SSRProvider } from 'react-bootstrap';
+import { DefaultSeo } from '@/components/shared/Seo';
 import AppNavbar from '@/components/shared/AppNavbar';
 import AppFooter from '@/components/shared/AppFooter';
 import ENV from '@/lib/constants/environmentVariables';
 
 function App({ Component, pageProps }) {
   return (
-    <SSRProvider>
       <SWRConfig
         value={{
           fetcher: (resource, init) =>
@@ -21,9 +19,6 @@ function App({ Component, pageProps }) {
         <NextNProgress />
         <AppNavbar />
         <DefaultSeo
-          title={undefined}
-          titleTemplate="RiiTag | %s"
-          defaultTitle="RiiTag"
           description="RiiTag is a customizable gamertag for the Wii."
           additionalLinkTags={[
             {
@@ -89,7 +84,6 @@ function App({ Component, pageProps }) {
         />
         <AppFooter />
       </SWRConfig>
-    </SSRProvider>
   );
 }
 

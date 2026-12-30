@@ -10,11 +10,11 @@ let cache = null;
  */
 export function normalizeGameName(name) {
   return name
-    .replace(/[©®™]/g, '')
+    .replaceAll(/[©®™]/g, '')
     .normalize('NFKC')
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, '')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/[^\p{L}\p{N}\s]/gu, '')
+    .replaceAll(/\s+/g, ' ')
     .trim();
 }
 

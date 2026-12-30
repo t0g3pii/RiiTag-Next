@@ -1,5 +1,4 @@
-import { withIronSessionSsr } from 'iron-session/next';
-import { ironSession } from 'iron-session/express';
+import { getIronSession } from 'iron-session';
 import ENV from './constants/environmentVariables';
 
 const sessionOptions = {
@@ -13,8 +12,18 @@ const sessionOptions = {
   },
 };
 
-export const session = ironSession(sessionOptions);
+async function loadSession(request, response) {
+  request.session = await getIronSession(request, response, sessionOptions);
+}
+
+export async function session(request, response, next) {
+  await loadSession(request, response);
+  return next();
+}
 
 export function withSession(handler) {
-  return withIronSessionSsr(handler, sessionOptions);
+  return async (context) => {
+    await loadSession(context.req, context.res);
+    return handler(context);
+  };
 }

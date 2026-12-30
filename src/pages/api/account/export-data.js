@@ -70,4 +70,4 @@ async function exportData(request, response) {
 
 const handler = ncWithSession().post(exportData);
 
-export default handler;
+export default handler.handler();

@@ -6,11 +6,14 @@ import { TOTAL_GAMES_ON_LEADERBOARD } from '@/lib/constants/miscConstants';
 const limit = TOTAL_GAMES_ON_LEADERBOARD;
 
 async function gameLedarboard(request, response) {
-  let { page } = request.query;
-  page = page == null ? 1 : Number.parseInt(page, 10);
+  const rawPage = Array.isArray(request.query.page)
+    ? request.query.page[0]
+    : request.query.page;
+  let page = rawPage == null ? 1 : Number.parseInt(rawPage, 10);
   if (Number.isNaN(page) || page <= 0) {
     page = 1;
   }
+
   const [totalGames, leaderboard] = await getGameLeaderboard(page, limit);
   const totalPages = Math.ceil(totalGames / limit);
 
@@ -19,4 +22,4 @@ async function gameLedarboard(request, response) {
 
 const handler = nc().get(gameLedarboard);
 
-export default handler;
+export default handler.handler();

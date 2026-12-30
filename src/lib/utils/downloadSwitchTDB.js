@@ -1,33 +1,32 @@
 import AdmZip from 'adm-zip';
 import xml2js from 'xml2js';
-import fs from 'fs-extra';
 import path from 'node:path';
 import { saveFile } from '@/lib/utils/fileUtils';
 import { DATA } from '@/lib/constants/filePaths';
 
 export async function downloadSwitchTDB() {
-    const response = await fetch('https://www.gametdb.com/switchtdb.zip');
+    const response = await fetch('https://www.gametdb.com/switchtdb.zip', {
+        signal: AbortSignal.timeout(60_000),
+    });
 
-    if (response.status !== 200) {
-        return Promise.reject();
+    if (!response.ok) {
+        throw new Error(`Failed downloading switchtdb.zip: ${response.status}`);
     }
 
-    await saveFile(path.resolve(DATA.IDS, 'switchtdb.zip'), response.body);
-
-    // Step 2: Unzip switchtdb.zip and save switchtdb.xml
-    const zip = new AdmZip(path.resolve(DATA.IDS, 'switchtdb.zip'));
-    zip.extractAllTo(path.resolve(DATA.IDS), true);
-
-    await fs.remove(path.resolve(DATA.IDS, 'switchtdb.zip'));
+    // Step 2: Unzip only the database, and nothing to the disk
+    const zip = new AdmZip(Buffer.from(await response.arrayBuffer()));
+    const xmlData = zip.readFile('switchtdb.xml');
+    if (!xmlData) {
+        throw new Error('There is no switchtdb.xml in switchtdb.zip');
+    }
 
     // Step 3: Read and modify the XML
-    const xmlData = await fs.readFile(path.resolve(DATA.IDS, 'switchtdb.xml'));
     const jsonData = await xml2js.parseStringPromise(xmlData, { explicitArray: false });
 
     // Step 4: Save the modified XML
     const builder = new xml2js.Builder();
     const modifiedXml = builder.buildObject(jsonData);
-    await fs.writeFile(path.resolve(DATA.IDS, 'switchtdb.xml'), modifiedXml);
+    await saveFile(path.resolve(DATA.IDS, 'switchtdb.xml'), modifiedXml);
 
     // Step 5: Create switchtdb.json
     const gameData = jsonData.datafile.game;
@@ -50,7 +49,7 @@ export async function downloadSwitchTDB() {
             sortedGameMap[key] = gameMap[key];
         });
 
-    await fs.writeFile(
+    await saveFile(
         path.resolve(DATA.IDS, 'switchtdb.json'),
         JSON.stringify(sortedGameMap, null, 2)
     );

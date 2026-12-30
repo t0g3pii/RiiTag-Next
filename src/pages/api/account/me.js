@@ -31,9 +31,15 @@ async function getInfo(request, response) {
     },
   });
 
+  if (!user) {
+    return response
+      .status(HTTP_CODE.UNAUTHORIZED)
+      .json({ error: 'Unauthorized' });
+  }
+
   return response.status(HTTP_CODE.OK).json(user);
 }
 
 const handler = ncWithSession().get(getInfo);
 
-export default handler;
+export default handler.handler();

@@ -25,19 +25,18 @@ const limiter = rateLimit({
 async function addSwitchGame(request, response) {
   const { key, gameName } = request.query;
 
-  if (isBlank(key) || isBlank(gameName) || gameName.length > 255) {
+  if (
+    typeof key !== 'string' ||
+    typeof gameName !== 'string' ||
+    isBlank(key) ||
+    isBlank(gameName) ||
+    gameName.length > 255
+  ) {
     return response
       .status(HTTP_CODE.BAD_REQUEST)
       .json({ error: 'Invalid data' });
   }
 
-  try {
-    await limiter.check(response, 3, key);
-  } catch {
-    return response
-      .status(HTTP_CODE.TOO_MANY_REQUESTS)
-      .json({ error: 'Rate limit exceeded' });
-  }
 
   const user = await getUserByRandKey(key);
 
@@ -45,6 +44,14 @@ async function addSwitchGame(request, response) {
     return response.status(HTTP_CODE.UNAUTHORIZED).send({
       error: 'Invalid key.',
     });
+  }
+
+  try {
+    await limiter.check(response, 3, user.id);
+  } catch {
+    return response
+      .status(HTTP_CODE.TOO_MANY_REQUESTS)
+      .json({ error: 'Rate limit exceeded' });
   }
 
   let gameId;
@@ -71,7 +78,7 @@ async function addSwitchGame(request, response) {
       gameTitle,
       CONSOLE.SWITCH
     );
-    makeBanner(updatedUser);
+    makeBanner(updatedUser).catch((error) => logger.error(error));
   } catch (error) {
     logger.error(error);
     return response
@@ -84,4 +91,4 @@ async function addSwitchGame(request, response) {
 
 const handler = nc().get(addSwitchGame);
 
-export default handler;
+export default handler.handler();

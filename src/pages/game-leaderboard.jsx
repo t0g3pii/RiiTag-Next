@@ -1,7 +1,7 @@
 import { Col, Container, Row } from 'react-bootstrap';
 import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
-import { NextSeo } from 'next-seo';
+import { NextSeo } from '@/components/shared/Seo';
 import { getGameLeaderboard, getGameLeaderboardSearch } from '@/lib/riitag/leaderboard';
 import GameLeaderboardCard from '@/components/leaderboard/GameLeaderboardCard';
 import { TOTAL_GAMES_ON_LEADERBOARD } from '@/lib/constants/miscConstants';
@@ -11,19 +11,28 @@ import ENV from '@/lib/constants/environmentVariables';
 const limit = TOTAL_GAMES_ON_LEADERBOARD;
 
 export async function getServerSideProps({ query }) {
-  let { page } = query;
-  const { search } = query;
-  page = page === undefined ? 1 : Number.parseInt(page, 10);
+  const rawPage = Array.isArray(query.page) ? query.page[0] : query.page;
+  const rawSearch = Array.isArray(query.search)
+    ? query.search[0]
+    : query.search;
+  let page = rawPage === undefined ? 1 : Number.parseInt(rawPage, 10);
   if (Number.isNaN(page) || page <= 0) {
     page = 1;
   }
 
+  const normalizedSearch =
+    rawSearch === 'null' || rawSearch === undefined ? '' : rawSearch.trim();
+
   let leaderboard;
   let totalGames;
-  if (search === "null" || search === null || search === undefined || search === "") {
+  if (normalizedSearch === '') {
     [totalGames, leaderboard] = await getGameLeaderboard(page, limit);
   } else {
-    [totalGames, leaderboard] = await getGameLeaderboardSearch(page, limit, search);
+    [totalGames, leaderboard] = await getGameLeaderboardSearch(
+      page,
+      limit,
+      normalizedSearch
+    );
   }
 
   const totalPages = Math.ceil(totalGames / limit);
@@ -32,31 +41,36 @@ export async function getServerSideProps({ query }) {
     props: {
       page,
       totalPages,
-      leaderboard: JSON.parse(JSON.stringify(leaderboard)),
+      initialSearch: normalizedSearch,
+      leaderboard: structuredClone(leaderboard),
     },
   };
 }
 
 function updateURLPageParameter(pageNumber, search) {
-  const parameters = new URLSearchParams(window.location.search);
+  const parameters = new URLSearchParams(globalThis.location.search);
   parameters.set('page', pageNumber);
-  parameters.set('search', search);
-  const newURL = `${window.location.pathname}?${parameters.toString()}`;
-  window.history.replaceState({}, '', newURL);
-  window.location.reload();
+  if (search && search.trim() !== '') {
+    parameters.set('search', search.trim());
+  } else {
+    parameters.delete('search');
+  }
+  const newURL = `${globalThis.location.pathname}?${parameters.toString()}`;
+  globalThis.history.replaceState({}, '', newURL);
+  globalThis.location.reload();
 }
 
 function handlePageClick(event) {
   const newPage = event.selected + 1;
-  const searchParameters = new URLSearchParams(window.location.search);
+  const searchParameters = new URLSearchParams(globalThis.location.search);
   const currentSearchQuery = searchParameters.get('search');
   updateURLPageParameter(newPage, currentSearchQuery);
 }
 
-function GameLeaderboardPage({ page, totalPages, leaderboard }) {
+function GameLeaderboardPage({ page, totalPages, leaderboard, initialSearch }) {
   const [currentPage, setCurrentPage] = useState();
   const games = leaderboard;
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
 
   // Fallback-Wert während SSR
   const actualPage = currentPage ?? page;
@@ -74,14 +88,21 @@ function GameLeaderboardPage({ page, totalPages, leaderboard }) {
     setSearchQuery(event.target.value);
   };
 
+  const canonicalParameters = new URLSearchParams();
+  canonicalParameters.set('page', String(actualPage));
+  if (initialSearch) {
+    canonicalParameters.set('search', initialSearch);
+  }
+  const canonicalUrl = `${ENV.BASE_URL}/game-leaderboard?${canonicalParameters.toString()}`;
+
   return (
     <Container>
       <NextSeo
         title="Leaderboard"
         description="See what people have played the most while connected to their RiiTag!"
-        canonical={`${ENV.BASE_URL}/game-leaderboard?page=${actualPage}&search=${searchQuery}`}
+        canonical={canonicalUrl}
         openGraph={{
-          url: `${ENV.BASE_URL}/game-leaderboard?page=${actualPage}&search=${searchQuery}`,
+          url: canonicalUrl,
         }}
       />
 
@@ -140,6 +161,11 @@ GameLeaderboardPage.propTypes = {
   page: PropTypes.number.isRequired,
   totalPages: PropTypes.number.isRequired,
   leaderboard: PropTypes.arrayOf(PropTypes.object).isRequired,
+  initialSearch: PropTypes.string,
+};
+
+GameLeaderboardPage.defaultProps = {
+  initialSearch: '',
 };
 
 export default GameLeaderboardPage;

@@ -1,6 +1,6 @@
 import { Col, Container, Row } from 'react-bootstrap';
 import PropTypes from 'prop-types';
-import { NextSeo } from 'next-seo';
+import { NextSeo } from '@/components/shared/Seo';
 import { withSession } from '@/lib/iron-session';
 import prisma from '@/lib/db';
 import EditYourMiiCard from '@/components/mii/EditYourMiiCard';
@@ -28,6 +28,16 @@ export const getServerSideProps = withSession(async ({ req }) => {
       cmoc_entry_no: true,
     },
   });
+
+  if (!miiInfo) {
+    req.session.destroy();
+    return {
+      redirect: {
+        destination: '/',
+        permanent: false,
+      },
+    };
+  }
 
   return { props: { miiInfo, loadedAt: Date.now() } };
 });

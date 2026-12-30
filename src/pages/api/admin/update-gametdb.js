@@ -11,14 +11,13 @@ async function download(txtname) {
   const url = `https://www.gametdb.com/${txtname}.txt?LANG=ORIG`;
 
   logger.info(`Downloading ${txtname}.txt from ${url}`);
-  const response = await fetch(url);
-
-  if (response.status !== 200) {
-    logger.error(`Failed downloading ${txtname}.txt`);
-    return Promise.reject();
+  const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+  const titles = await response.text();
+  // An error page must not replace the names of all games
+  if (!response.ok || !titles.includes(' = ')) {
+    throw new Error(`Failed downloading ${txtname}.txt: ${response.status}`);
   }
-
-  return saveFile(path.resolve(DATA.GAMETDB, `${txtname}.txt`), response.body);
+  return saveFile(path.resolve(DATA.GAMETDB, `${txtname}.txt`), titles);
 }
 
 async function updateGameTdb(request, response) {
@@ -36,18 +35,27 @@ async function updateGameTdb(request, response) {
       .json({ error: 'Unauthorized' });
   }
 
-  await Promise.allSettled([
+  const results = await Promise.allSettled([
     download('wiitdb'),
     download('wiiutdb'),
     download('3dstdb'),
     download('switchtdb'),
+    downloadSwitchTDB(),
   ]);
 
-  await downloadSwitchTDB();
+  const failed = results.filter(({ status }) => status === 'rejected');
+  if (failed.length > 0) {
+    for (const { reason } of failed) {
+      logger.error(reason);
+    }
+    return response
+      .status(HTTP_CODE.INTERNAL_SERVER_ERROR)
+      .json({ error: `${failed.length} of ${results.length} updates failed` });
+  }
 
   return response.status(HTTP_CODE.OK).send('OK!');
 }
 
 const handler = ncWithSession().post(updateGameTdb);
 
-export default handler;
+export default handler.handler();

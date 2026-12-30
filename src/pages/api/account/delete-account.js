@@ -22,17 +22,20 @@ async function exportData(request, response) {
       },
     });
 
-    try {
-      await fs.promises.rm(path.resolve(CACHE.AVATAR, `${username}.png`));
-      await fs.promises.rm(path.resolve(CACHE.MIIS, `${username}.png`));
-      await fs.promises.rm(path.resolve(CACHE.TAGS, `${username}.png`));
-      await fs.promises.rm(path.resolve(CACHE.TAGS, `${username}.max.png`));
-      await fs.promises.rm(path.resolve(CACHE.WADS, username), {
-        recursive: true,
-      });
-    } catch {
-      // It's okay when the above files don't exist
-    }
+    const filesToDelete = [
+      path.resolve(CACHE.AVATAR, `${username}.png`),
+      path.resolve(CACHE.MIIS, `${username}.png`),
+      path.resolve(CACHE.BACKGROUNDS, `${username}.png`),
+      path.resolve(CACHE.TAGS, `${username}.png`),
+      path.resolve(CACHE.TAGS, `${username}.max.png`),
+      path.resolve(CACHE.WADS, username),
+    ];
+
+    await Promise.allSettled(
+      filesToDelete.map((target) =>
+        fs.promises.rm(target, { recursive: true, force: true })
+      )
+    );
 
     request.session.destroy();
     return response.status(HTTP_CODE.OK).send(null);
@@ -44,4 +47,4 @@ async function exportData(request, response) {
 
 const handler = ncWithSession().post(exportData);
 
-export default handler;
+export default handler.handler();

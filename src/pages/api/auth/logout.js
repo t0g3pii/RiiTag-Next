@@ -6,4 +6,4 @@ const handler = ncWithSession().post((request, response) => {
   return response.status(HTTP_CODE.NO_CONTENT).send(null);
 });
 
-export default handler;
+export default handler.handler();

@@ -1,7 +1,7 @@
 import HTTP_CODE from '@/lib/constants/httpStatusCodes';
 import { ncWithSession } from '@/lib/routing';
 import prisma from '@/lib/db';
-import { generateRandomKey } from '@/lib/utils/utils';
+import { generateRandomKey } from '@/lib/utils/serverUtils';
 import logger from '@/lib/logger';
 
 async function resetKey(request, response) {
@@ -33,4 +33,4 @@ async function resetKey(request, response) {
 
 const handler = ncWithSession().post(resetKey);
 
-export default handler;
+export default handler.handler();

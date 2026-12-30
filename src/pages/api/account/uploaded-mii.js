@@ -30,6 +30,12 @@ async function getMyUploadedMii(request, response) {
     },
   });
 
+  if (!user) {
+    return response
+      .status(HTTP_CODE.UNAUTHORIZED)
+      .json({ error: 'Unauthorized' });
+  }
+
   if (user.mii_type !== MII_TYPE.UPLOAD) {
     response.setHeader('Content-Type', 'image/png');
     setPrivateFileHeaders(response, 'unknown.png');
@@ -63,4 +69,4 @@ async function getMyUploadedMii(request, response) {
 
 const handler = ncWithSession().get(getMyUploadedMii);
 
-export default handler;
+export default handler.handler();

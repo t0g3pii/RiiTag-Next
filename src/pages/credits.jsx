@@ -1,6 +1,6 @@
 import { Col, Container, Row } from 'react-bootstrap';
 import Image from 'next/image';
-import { NextSeo } from 'next-seo';
+import { NextSeo } from '@/components/shared/Seo';
 import PropTypes from 'prop-types';
 import styles from '@/styles/modules/credits.module.scss';
 import ENV from '@/lib/constants/environmentVariables';

@@ -1,6 +1,6 @@
 import { Button, Col, Container, Row } from 'react-bootstrap';
 import Link from 'next/link';
-import { NextSeo } from 'next-seo';
+import { NextSeo } from '@/components/shared/Seo';
 
 export default function Error404() {
   return (

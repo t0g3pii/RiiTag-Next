@@ -5,21 +5,45 @@ export function isBlank(string_) {
     }
     string_ = string_.join('');
   }
-  return !string_ || string_.trim().length === 0;
+  if (typeof string_ !== 'string') {
+    return true;
+  }
+  return string_.trim().length === 0;
 }
 
 export function isBoolean(value) {
   return typeof value === 'boolean';
 }
 
+export function sanitizeFilename(filename) {
+  return String(filename)
+    .replaceAll(/[\n\r"*/:<>?\\|]+/g, '_')
+    .trim() || 'download';
+}
+
+export function escapeXml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
+}
+
 export function setPrivateFileHeaders(response, filename) {
-  response.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+  response.setHeader(
+    'Content-Disposition',
+    `inline; filename="${sanitizeFilename(filename)}"`
+  );
   // Different for every user and can change at any time
   response.setHeader('Cache-Control', 'private, no-store');
 }
 
 export function setFileHeaders(response, filename) {
-  response.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+  response.setHeader(
+    'Content-Disposition',
+    `inline; filename="${sanitizeFilename(filename)}"`
+  );
 
   // This value is considered fresh for ten seconds (s-maxage=10).
   // If a request is repeated within the next 10 seconds, the previously
@@ -37,27 +61,8 @@ export function setFileHeaders(response, filename) {
   );
 }
 
-export function generateRandomKey(keyLength) {
-  const chars =
-    'QWERTYUIOPASDFGHJKLZXCVBNMqwertyuiopasdfghjklzxcvbnm1234567890';
-  let key = '';
-  let lastChar = '';
-
-  for (let index = 0; index < keyLength; index += 1) {
-    let char = chars.charAt(Math.floor(Math.random() * chars.length));
-    while (char === lastChar) {
-      char = chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    key += char;
-    lastChar = char;
-  }
-
-  return key;
-}
-
 export const createOptionNodes = (objectArray) =>
   objectArray.map((object) => (
-    // eslint-disable-next-line react/jsx-filename-extension
     <option key={object.value} value={object.value}>
       {object.label}
     </option>

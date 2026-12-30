@@ -2,6 +2,7 @@ import glob
 import json
 import os
 import sqlite3
+import secrets
 
 keys = {}
 
@@ -47,7 +48,7 @@ for f in sorted(glob.glob("./var/www/rc24/tag.rc24.xyz/public_html/data/users/*.
         try:
             randkey = keys[id]
         except:
-            randkey = str(i)
+            randkey = secrets.token_hex(64)
 
         coins = str(data["coins"])
 

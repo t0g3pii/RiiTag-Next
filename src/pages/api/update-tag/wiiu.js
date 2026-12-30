@@ -32,19 +32,18 @@ async function addWiiUGame(request, response) {
   const { key, origin, game } = request.query;
   let gameTID = isBlank(request.query.gameTID) ? game : request.query.gameTID;
 
-  if (isBlank(key) || isBlank(gameTID) || gameTID.length > 255) {
+  if (
+    typeof key !== 'string' ||
+    typeof gameTID !== 'string' ||
+    isBlank(key) ||
+    isBlank(gameTID) ||
+    gameTID.length > 255
+  ) {
     return response
       .status(HTTP_CODE.BAD_REQUEST)
       .json({ error: 'Invalid data' });
   }
 
-  try {
-    await limiter.check(response, 3, key);
-  } catch {
-    return response
-      .status(HTTP_CODE.TOO_MANY_REQUESTS)
-      .json({ error: 'Rate limit exceeded' });
-  }
 
   const user = await getUserByRandKey(key);
 
@@ -52,6 +51,14 @@ async function addWiiUGame(request, response) {
     return response.status(HTTP_CODE.UNAUTHORIZED).send({
       error: 'Invalid key.',
     });
+  }
+
+  try {
+    await limiter.check(response, 3, user.id);
+  } catch {
+    return response
+      .status(HTTP_CODE.TOO_MANY_REQUESTS)
+      .json({ error: 'Rate limit exceeded' });
   }
 
   gameTID = gameTID.replaceAll('%26', '&').replaceAll(' - ', '\n');
@@ -94,7 +101,7 @@ async function addWiiUGame(request, response) {
 
   try {
     const updatedUser = await updateRiiTag(user, id6, gameName, gameConsole);
-    makeBanner(updatedUser);
+    makeBanner(updatedUser).catch((error) => logger.error(error));
   } catch (error) {
     logger.error(error);
     return response
@@ -107,4 +114,4 @@ async function addWiiUGame(request, response) {
 
 const handler = nc().get(addWiiUGame);
 
-export default handler;
+export default handler.handler();
