@@ -8,6 +8,7 @@ import PrivateKeyCard from '@/components/account/PrivateKeyCard';
 import OAuthAccountsCard from '@/components/account/OAuthAccountsCard';
 import AccountCard from '@/components/account/AccountCard';
 import ENV from '@/lib/constants/environmentVariables';
+import WiiLinkImportCard from '@/components/account/WiiLinkImportCard';
 
 export const getServerSideProps = withSession(async ({ req }) => {
   const username = req.session?.username;
@@ -53,6 +54,7 @@ function AccountPage({ accountInfo }) {
         <Col lg={6}>
           <OAuthAccountsCard accounts={accountInfo.accounts} />
           <AccountCard />
+          <WiiLinkImportCard />
         </Col>
         <Col lg={6}>
           <PrivateKeyCard randkey={accountInfo.randkey} />
